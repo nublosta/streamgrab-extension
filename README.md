@@ -57,6 +57,18 @@ winget install DenoLand.Deno yt-dlp.yt-dlp Gyan.FFmpeg
 
 3. **Reload & use:**
    - Click the reload icon on StreamGrab in `chrome://extensions`, open a page with video playback, and click **Download** in the popup.
+  
+### Keeping `yt-dlp` Up to Date
+
+Video platforms frequently change their stream formats. If downloads suddenly start failing, update `yt-dlp` first:
+
+```powershell
+# If installed via winget
+winget upgrade yt-dlp.yt-dlp
+
+# If using a standalone yt-dlp.exe binary
+yt-dlp -U
+```
 
 ## Project Structure
 
