@@ -1,6 +1,6 @@
 # StreamGrab
 
-Lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS (`.m3u8`), MPEG-DASH (`.mpd`), embedded Vimeo (`player.vimeo.com/video/<id>`), and direct MP4/WebM streams.
+Lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS (`.m3u8`), MPEG-DASH (`.mpd`), embedded Vimeo (`[player.vimeo.com/video/](https://player.vimeo.com/video/)<id>`), and direct MP4/WebM streams.
 
 ## Key Features
 
@@ -27,6 +27,14 @@ Native Messaging Host (native-host/host.bat → Deno native-host/host.js)
 - Chromium-based browser (**Google Chrome**, **Vivaldi**, or **Microsoft Edge**)
 - [**Deno**](https://deno.com/) (runs `native-host/host.js`)
 - [**yt-dlp**](https://github.com/yt-dlp/yt-dlp) and [**ffmpeg**](https://ffmpeg.org/) (`ffmpeg.exe` & `ffprobe.exe`) — either available on your system `PATH` or placed in the repository root alongside `manifest.json`
+
+Quick install via Windows Package Manager (`winget`) in PowerShell or Command Prompt:
+
+```powershell
+winget install DenoLand.Deno yt-dlp.yt-dlp Gyan.FFmpeg
+```
+
+*(Restart your terminal and browser afterward so the updated `PATH` takes effect.)*
 
 ## Installation (Windows)
 
