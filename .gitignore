@@ -1,0 +1,25 @@
+# Local downloader binaries & generated native host manifest
+yt-dlp.exe
+ffmpeg.exe
+ffprobe.exe
+native-host/com.streamgrab.host.json
+
+# Dependencies & caches
+node_modules/
+.deno/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs & temporary test/download artifacts
+*.log
+*.part
+*.ytdl
+tmp/
+temp/

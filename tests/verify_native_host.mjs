@@ -1,0 +1,165 @@
+function fileUrlToPath(url) {
+  let p = decodeURIComponent(url.pathname);
+  if (/^\/[A-Za-z]:\//.test(p)) p = p.slice(1);
+  return p.replace(/\//g, '\\').replace(/\\+$/, '');
+}
+
+const extDir = fileUrlToPath(new URL('..', import.meta.url));
+const nativeHostDir = `${extDir}\\native-host`;
+const localFfmpeg = `${extDir}\\ffmpeg.exe`;
+let ffmpegBin = 'ffmpeg';
+try {
+  if ((await Deno.stat(localFfmpeg)).isFile) ffmpegBin = localFfmpeg;
+} catch { /* fallback to ffmpeg on PATH */ }
+
+const tmpRoot = await Deno.makeTempDir({ prefix: 'sg_test_' });
+const tmpProfile = `${tmpRoot}\\profile`;
+const tmpTemp = `${tmpRoot}\\temp`;
+await Deno.mkdir(`${tmpProfile}\\Downloads`, { recursive: true });
+await Deno.mkdir(tmpTemp, { recursive: true });
+
+const tinyMp4Path = `${tmpRoot}\\tiny.mp4`;
+const ff = await new Deno.Command(ffmpegBin, {
+  args: ['-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=0.5', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', '0.5', '-c:v', 'libx264', '-c:a', 'aac', tinyMp4Path],
+  stdin: 'null', stdout: 'null', stderr: 'null',
+}).output();
+if (ff.code !== 0) throw new Error('ffmpeg failed to generate tiny.mp4');
+const tinyMp4 = await Deno.readFile(tinyMp4Path);
+
+function frame(obj) {
+  const p = new TextEncoder().encode(JSON.stringify(obj));
+  const f = new Uint8Array(4 + p.length);
+  new DataView(f.buffer).setUint32(0, p.length, true);
+  f.set(p, 4);
+  return f;
+}
+
+async function runHost(msg, { cancelAfterFirstProgress = false } = {}) {
+  const child = new Deno.Command('cmd.exe', {
+    args: ['/c', `${nativeHostDir}\\host.bat`],
+    env: { ...Deno.env.toObject(), USERPROFILE: tmpProfile, TEMP: tmpTemp, TMP: tmpTemp },
+    stdin: 'piped', stdout: 'piped', stderr: 'piped',
+  }).spawn();
+  const w = child.stdin.getWriter();
+  await w.write(frame(msg));
+
+  const reader = child.stdout.getReader();
+  let buf = new Uint8Array(0);
+  const frames = [];
+  let stdinClosed = false;
+  let cancelAt = null;
+  const closeStdin = async () => { if (!stdinClosed) { stdinClosed = true; await w.close().catch(() => {}); } };
+
+  const append = (a, b) => { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf = append(buf, value);
+    while (buf.length >= 4) {
+      const len = new DataView(buf.buffer, buf.byteOffset, 4).getUint32(0, true);
+      if (buf.length < 4 + len) break;
+      const obj = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + len)));
+      buf = buf.subarray(4 + len);
+      frames.push(obj);
+      if (cancelAfterFirstProgress && obj.status === 'progress') {
+        cancelAt = Date.now();
+        await closeStdin();
+      }
+      if (obj.status === 'completed' || obj.status === 'error') {
+        await closeStdin();
+      }
+    }
+  }
+  await closeStdin();
+  const status = await child.status;
+  return { frames, code: status.code, trailing: buf.length, cancelMs: cancelAt ? Date.now() - cancelAt : null };
+}
+
+const listDir = async (d) => {
+  const out = [];
+  for await (const e of Deno.readDir(d)) out.push(e.name);
+  return out;
+};
+
+const totalBytes = 2 * 1024 * 1024;
+const chunk = new Uint8Array(128 * 1024);
+const ac = new AbortController();
+const srv = Deno.serve({ hostname: '127.0.0.1', port: 0, signal: ac.signal, onListen() {} }, (req) => {
+  const path = new URL(req.url).pathname;
+  if (path === '/tiny.mp4') {
+    return new Response(tinyMp4, { headers: { 'content-type': 'video/mp4', 'content-length': String(tinyMp4.length) } });
+  }
+  const slow = path === '/slow.mp4';
+  const delay = slow ? 1200 : 80;
+  const stream = new ReadableStream({
+    async start(c) {
+      try {
+        for (let sent = 0; sent < totalBytes; sent += chunk.length) {
+          c.enqueue(chunk);
+          await new Promise((r) => setTimeout(r, delay));
+        }
+        c.close();
+      } catch {}
+    },
+  });
+  return new Response(stream, { headers: { 'content-type': 'video/mp4', 'content-length': String(totalBytes) } });
+});
+
+try {
+  const url = `http://127.0.0.1:${srv.addr.port}/sample_video.mp4`;
+  const tinyUrl = `http://127.0.0.1:${srv.addr.port}/tiny.mp4`;
+  const slowUrl = `http://127.0.0.1:${srv.addr.port}/slow.mp4`;
+  const longSlug = 'very_long_vod_manifest_name_with_lots_of_characters_'.repeat(3);
+  const longQuery = 'token=' + 'a'.repeat(340);
+  const longUrl = `http://127.0.0.1:${srv.addr.port}/${longSlug}.mp4?${longQuery}`;
+
+  const r720 = await runHost({ url, referer: '', quality: '720p' });
+  const r720Dup = await runHost({ url, referer: '', quality: '720p' });
+  const rBest = await runHost({ url, referer: '', quality: 'best' });
+  const rLong = await runHost({ url: longUrl, referer: '', quality: 'best' });
+  const rLongDup = await runHost({ url: longUrl, referer: '', quality: 'best' });
+  const rAud = await runHost({ url: tinyUrl, referer: '', quality: 'audio' });
+  const rAudDup = await runHost({ url: tinyUrl, referer: '', quality: 'audio' });
+
+  await Deno.writeFile(`${tmpProfile}\\Downloads\\My Lesson [1150964434].mp4`, new Uint8Array([1, 2]));
+  await Deno.writeFile(`${tmpProfile}\\Downloads\\My Lesson [1150964434] [480p].mp4`, new Uint8Array([1, 2]));
+  await Deno.writeFile(`${tmpProfile}\\Downloads\\My Lesson [1150964434] [audio].m4a`, new Uint8Array([1, 2]));
+  const vUrl = 'https://player.vimeo.com/video/1150964434?h=abc';
+  const rvBest = await runHost({ url: vUrl, referer: '', quality: 'best' });
+  const rv480 = await runHost({ url: vUrl, referer: '', quality: '480p' });
+  const rvAud = await runHost({ url: vUrl, referer: '', quality: 'audio' });
+
+  const rc = await runHost({ url: slowUrl, referer: '', quality: '1080p' }, { cancelAfterFirstProgress: true });
+  const dlAfter = await listDir(`${tmpProfile}\\Downloads`);
+  const tempAfter = await listDir(tmpTemp);
+
+  const ok720 = r720.code === 0 && r720.frames.at(-1)?.status === 'completed' &&
+    r720.frames.at(-1)?.filename === 'sample_video [sample_video] [720p].mp4' && r720.frames.at(-1)?.alreadyExists === false;
+  const ok720Dup = r720Dup.code === 0 && !r720Dup.frames.some((f) => f.status === 'progress') &&
+    r720Dup.frames.at(-1)?.alreadyExists === true && r720Dup.frames.at(-1)?.filename === 'sample_video [sample_video] [720p].mp4';
+  const okBest = rBest.code === 0 && rBest.frames.at(-1)?.alreadyExists === false &&
+    rBest.frames.at(-1)?.filename === 'sample_video [sample_video].mp4';
+  const longFn = rLong.frames.at(-1)?.filename ?? '';
+  const okLong = rLong.code === 0 && rLong.frames.at(-1)?.status === 'completed' &&
+    rLong.frames.at(-1)?.alreadyExists === false && longFn.length > 0 && longFn.length < 130 &&
+    `${tmpProfile}\\Downloads\\${longFn}`.length < 260 &&
+    rLongDup.code === 0 && !rLongDup.frames.some((f) => f.status === 'progress') &&
+    rLongDup.frames.at(-1)?.alreadyExists === true && rLongDup.frames.at(-1)?.filename === longFn;
+  const okAud = rAud.code === 0 && rAud.frames.at(-1)?.status === 'completed' &&
+    rAud.frames.at(-1)?.filename === 'tiny [tiny] [audio].m4a' && rAud.frames.at(-1)?.alreadyExists === false;
+  const okAudDup = rAudDup.code === 0 && !rAudDup.frames.some((f) => f.status === 'progress') &&
+    rAudDup.frames.at(-1)?.alreadyExists === true && rAudDup.frames.at(-1)?.filename === 'tiny [tiny] [audio].m4a';
+  const okV = rvBest.frames.at(-1)?.filename === 'My Lesson [1150964434].mp4' &&
+    rv480.frames.at(-1)?.filename === 'My Lesson [1150964434] [480p].mp4' &&
+    rvAud.frames.at(-1)?.filename === 'My Lesson [1150964434] [audio].m4a';
+  const okc = rc.code === 0 && rc.cancelMs != null && rc.cancelMs < 4000 &&
+    !rc.frames.some((f) => f.status === 'completed') &&
+    dlAfter.every((n) => !n.startsWith('slow') && !n.includes('.part') && !n.includes('.ytdl')) &&
+    tempAfter.filter((n) => n.startsWith('streamgrab-')).length === 0;
+
+  console.log(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL');
+  if (!(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc)) Deno.exit(1);
+} finally {
+  ac.abort();
+  await Deno.remove(tmpRoot, { recursive: true }).catch(() => {});
+}
