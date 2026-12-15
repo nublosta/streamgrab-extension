@@ -89,6 +89,30 @@ const srv = Deno.serve({ hostname: '127.0.0.1', port: 0, signal: ac.signal, onLi
   if (path === '/tiny.mp4') {
     return new Response(tinyMp4, { headers: { 'content-type': 'video/mp4', 'content-length': String(tinyMp4.length) } });
   }
+  if (path === '/aria2.mp4') {
+    const authOk = req.headers.get('referer') === 'https://ref.example/page' &&
+      req.headers.get('user-agent') === 'StreamGrabTestUA' &&
+      req.headers.get('cookie') === 'sid=xyz';
+    if (!authOk) return new Response('missing headers', { status: 403 });
+    const rHdr = req.headers.get('range');
+    const m = /^bytes=(\d+)-(\d+)?$/.exec(rHdr || '');
+    if (m) {
+      const s = Number(m[1]);
+      const e = m[2] != null ? Math.min(tinyMp4.length - 1, Number(m[2])) : tinyMp4.length - 1;
+      return new Response(tinyMp4.subarray(s, e + 1), {
+        status: 206,
+        headers: {
+          'accept-ranges': 'bytes',
+          'content-range': `bytes ${s}-${e}/${tinyMp4.length}`,
+          'content-length': String(e - s + 1),
+        },
+      });
+    }
+    return new Response(tinyMp4, {
+      status: 200,
+      headers: { 'accept-ranges': 'bytes', 'content-length': String(tinyMp4.length) },
+    });
+  }
   const slow = path === '/slow.mp4';
   const delay = slow ? 1200 : 80;
   const stream = new ReadableStream({
@@ -130,6 +154,33 @@ try {
   const rvAud = await runHost({ url: vUrl, referer: '', quality: 'audio' });
 
   const rc = await runHost({ url: slowUrl, referer: '', quality: '1080p' }, { cancelAfterFirstProgress: true });
+
+  // Probe capabilities + aria2c Tier 1 download + duplicate check + aria2c cancel
+  const rProbe = await runHost({ action: 'probe' });
+  const ariaUrl = `http://127.0.0.1:${srv.addr.port}/aria2.mp4`;
+  const rAria = await runHost({
+    action: 'aria2c',
+    url: ariaUrl,
+    referer: 'https://ref.example/page',
+    userAgent: 'StreamGrabTestUA',
+    cookie: 'sid=xyz',
+    filename: 'aria_clip:test.mp4',
+  });
+  const rAriaDup = await runHost({
+    action: 'aria2c',
+    url: ariaUrl,
+    referer: 'https://ref.example/page',
+    userAgent: 'StreamGrabTestUA',
+    cookie: 'sid=xyz',
+    filename: 'aria_clip:test.mp4',
+  });
+  const rAriaCancel = await runHost({
+    action: 'aria2c',
+    url: slowUrl,
+    referer: '',
+    filename: 'slow_aria.mp4',
+  }, { cancelAfterFirstProgress: true });
+
   const dlAfter = await listDir(`${tmpProfile}\\Downloads`);
   const tempAfter = await listDir(tmpTemp);
 
@@ -156,9 +207,19 @@ try {
     !rc.frames.some((f) => f.status === 'completed') &&
     dlAfter.every((n) => !n.startsWith('slow') && !n.includes('.part') && !n.includes('.ytdl')) &&
     tempAfter.filter((n) => n.startsWith('streamgrab-')).length === 0;
+  const okProbe = rProbe.code === 0 && rProbe.frames[0]?.status === 'capabilities' &&
+    rProbe.frames[0]?.aria2c === true && rProbe.frames[0]?.ytdlp === true;
+  const okAria = rAria.code === 0 && rAria.frames[0]?.status === 'started' &&
+    rAria.frames.at(-1)?.status === 'completed' && rAria.frames.at(-1)?.alreadyExists === false &&
+    rAria.frames.at(-1)?.filename === 'aria_clip_test.mp4' &&
+    dlAfter.includes('aria_clip_test.mp4');
+  const okAriaDup = rAriaDup.code === 0 && !rAriaDup.frames.some((f) => f.status === 'progress') &&
+    rAriaDup.frames.at(-1)?.status === 'completed' && rAriaDup.frames.at(-1)?.alreadyExists === true;
+  const okAriaCancel = rAriaCancel.code === 0 && rAriaCancel.cancelMs != null && rAriaCancel.cancelMs < 4000 &&
+    !rAriaCancel.frames.some((f) => f.status === 'completed') && !dlAfter.includes('slow_aria.mp4');
 
-  console.log(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL');
-  if (!(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc)) Deno.exit(1);
+  console.log(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc && okProbe && okAria && okAriaDup && okAriaCancel ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL');
+  if (!(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc && okProbe && okAria && okAriaDup && okAriaCancel)) Deno.exit(1);
 } finally {
   ac.abort();
   await Deno.remove(tmpRoot, { recursive: true }).catch(() => {});

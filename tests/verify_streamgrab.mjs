@@ -86,7 +86,7 @@ const css = readText('../assets/index-FPc2ogcP.css');
 const tail = readText('../index.js').split('function sgQualitySelect')[1];
 const classes = new Set();
 for (const m of tail.matchAll(/className:`([^`]*)`/g)) for (const c of m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)) if (c) classes.add(c);
-for (const b of ['bg-sky-500/15', 'text-sky-300', 'bg-amber-500/15', 'text-amber-300', 'bg-emerald-500/15', 'text-emerald-300', 'bg-violet-500/15', 'text-violet-300']) classes.add(b);
+for (const b of ['bg-sky-500/15', 'text-sky-300', 'bg-amber-500/15', 'text-amber-300', 'bg-emerald-500/15', 'text-emerald-300', 'bg-violet-500/15', 'text-violet-300', 'sg-settings-bar', 'sg-badge-dim']) classes.add(b);
 for (const c of classes) {
   if (c.includes('$')) continue;
   const esc = c.replace(/([\/\.\:\[\]\(\)%])/g, '\\$1');

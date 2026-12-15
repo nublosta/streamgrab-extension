@@ -1,4 +1,5 @@
 // Shared helpers: stream classification, fragment filtering, deduplication, popup formatting.
+import { t } from './i18n.js';
 
 export const MIN_PROGRESSIVE_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -157,10 +158,10 @@ export function buildDedupeKey(url, kind) {
 
 export function getStreamBadge(kind) {
   switch (kind) {
-    case 'vimeo-player': return { label: 'Vimeo Player', className: 'bg-emerald-500/15 text-emerald-300' };
-    case 'hls': return { label: 'HLS Stream', className: 'bg-sky-500/15 text-sky-300' };
-    case 'dash': return { label: 'DASH Manifest', className: 'bg-amber-500/15 text-amber-300' };
-    case 'vimeo': return { label: 'Vimeo Master', className: 'bg-emerald-500/15 text-emerald-300' };
+    case 'vimeo-player': return { label: t('badgeVimeoPlayer', undefined, 'Vimeo Player'), className: 'bg-emerald-500/15 text-emerald-300' };
+    case 'hls': return { label: t('badgeHlsStream', undefined, 'HLS Stream'), className: 'bg-sky-500/15 text-sky-300' };
+    case 'dash': return { label: t('badgeDashManifest', undefined, 'DASH Manifest'), className: 'bg-amber-500/15 text-amber-300' };
+    case 'vimeo': return { label: t('badgeVimeoMaster', undefined, 'Vimeo Master'), className: 'bg-emerald-500/15 text-emerald-300' };
     case 'mp4': return { label: 'MP4', className: 'bg-violet-500/15 text-violet-300' };
     case 'webm': return { label: 'WEBM', className: 'bg-violet-500/15 text-violet-300' };
     default: return { label: String(kind || 'stream').toUpperCase(), className: 'bg-violet-500/15 text-violet-300' };
@@ -186,6 +187,14 @@ export function sortStreams(streams) {
     return (a.detectedAt ?? 0) - (b.detectedAt ?? 0);
   });
 }
+
+export const getQualityOptions = () => [
+  { value: 'best', label: t('qualityBest', undefined, 'Best') },
+  { value: '1080p', label: '1080p' },
+  { value: '720p', label: '720p' },
+  { value: '480p', label: '480p' },
+  { value: 'audio', label: t('qualityAudio', undefined, 'Audio only') },
+];
 
 export const QUALITY_OPTIONS = [
   { value: 'best', label: 'Best' },

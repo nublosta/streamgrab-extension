@@ -9,6 +9,13 @@ import {
   makeNativeJobKey,
   normalizeQuality,
 } from './stream-filters.js';
+import { t } from './i18n.js';
+import {
+  decideMp4Strategy,
+  normalizeMp4Mode,
+  probeRangeSupport,
+  sanitizeMp4Filename,
+} from './mp4-downloader.js';
 
 const RULE_ID = 1;
 const streamsKey = (tabId) => `streams:${tabId}`;
@@ -153,7 +160,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(streamsKey(tabId)));
 
-async function applyHeaders(headers) {
+async function applyHeaders(headers = {}, tabId) {
   const requestHeaders = Object.entries(headers)
     .filter(([, v]) => !!v)
     .map(([header, value]) => ({
@@ -161,6 +168,8 @@ async function applyHeaders(headers) {
       operation: chrome.declarativeNetRequest.HeaderOperation.SET,
       value,
     }));
+  const tabIds = [chrome.tabs.TAB_ID_NONE];
+  if (typeof tabId === 'number' && tabId >= 0) tabIds.push(tabId);
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [RULE_ID],
     addRules: requestHeaders.length
@@ -173,7 +182,7 @@ async function applyHeaders(headers) {
               requestHeaders,
             },
             condition: {
-              tabIds: [chrome.tabs.TAB_ID_NONE],
+              tabIds,
               resourceTypes: [
                 chrome.declarativeNetRequest.ResourceType.XMLHTTPREQUEST,
                 chrome.declarativeNetRequest.ResourceType.OTHER,
@@ -214,6 +223,62 @@ const setNativeJob = (jobKey, state) => {
   chrome.runtime.sendMessage({ type: 'native-job-update', jobKey, job }).catch(() => {});
   return chrome.storage.session.set({ [nativeJobKey(jobKey)]: job });
 };
+
+async function probeNativeCapabilities() {
+  return new Promise((resolve) => {
+    let port;
+    let settled = false;
+    const finish = (caps) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { port?.disconnect(); } catch {}
+      resolve(caps);
+    };
+    const timer = setTimeout(() => {
+      finish({ nativeAvailable: false, aria2cAvailable: false, ytdlpAvailable: false });
+    }, 2500);
+    try {
+      port = chrome.runtime.connectNative(NATIVE_HOST);
+    } catch {
+      finish({ nativeAvailable: false, aria2cAvailable: false, ytdlpAvailable: false });
+      return;
+    }
+    port.onMessage.addListener((m) => {
+      if (m?.status === 'capabilities') {
+        finish({ nativeAvailable: true, aria2cAvailable: !!m.aria2c, ytdlpAvailable: !!m.ytdlp });
+      } else {
+        finish({ nativeAvailable: true, aria2cAvailable: false, ytdlpAvailable: false });
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      finish({ nativeAvailable: false, aria2cAvailable: false, ytdlpAvailable: false });
+    });
+    try {
+      port.postMessage({ action: 'probe' });
+    } catch {
+      finish({ nativeAvailable: false, aria2cAvailable: false, ytdlpAvailable: false });
+    }
+  });
+}
+
+async function getCookieHeader(url) {
+  try {
+    const cookies = await chrome.cookies.getAll({ url });
+    return cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+  } catch {
+    return '';
+  }
+}
+
+async function startStandardDirectDownload({ url, filename, headers }) {
+  await applyHeaders(headers || {});
+  await chrome.downloads.download({
+    url,
+    filename: sanitizeFilename(filename),
+    saveAs: true,
+  });
+}
 
 async function startNativeDownload({ url, referer, quality }) {
   const q = normalizeQuality(quality);
@@ -261,7 +326,10 @@ async function startNativeDownload({ url, referer, quality }) {
     } else if (m?.status === 'error') {
       entry.settled = true;
       if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
-      setNativeJob(jobKey, { status: 'error', message: m.message || 'Download failed' });
+      setNativeJob(jobKey, {
+        status: 'error',
+        message: m.message || t('errDownloadFailed', undefined, 'Download failed'),
+      });
       port.disconnect();
     }
   });
@@ -273,10 +341,187 @@ async function startNativeDownload({ url, referer, quality }) {
     setNativeJob(jobKey, {
       status: 'error',
       notInstalled,
-      message: err || 'Native host disconnected unexpectedly.',
+      message: err || t('errNativeDisconnected', undefined, 'Native host disconnected unexpectedly.'),
     });
   });
-  port.postMessage({ url, referer: referer || '', quality: q });
+  port.postMessage({ action: 'ytdlp', url, referer: referer || '', quality: q });
+}
+
+function launchNativeAria2c({ jobKey, url, headers, filename, cookie, onFallback }) {
+  return new Promise((resolve) => {
+    let port;
+    try {
+      port = chrome.runtime.connectNative(NATIVE_HOST);
+    } catch {
+      onFallback();
+      resolve();
+      return;
+    }
+    const entry = { port, settled: false, cancelled: false };
+    activeNativePorts.set(jobKey, entry);
+    let started = false;
+
+    port.onMessage.addListener((m) => {
+      if (entry.cancelled || entry.settled) return;
+      if (m?.status === 'started') {
+        started = true;
+        setNativeJob(jobKey, { status: 'progress', tier: 'aria2c' });
+        resolve();
+      } else if (m?.status === 'progress') {
+        started = true;
+        setNativeJob(jobKey, {
+          status: 'progress',
+          tier: 'aria2c',
+          percent: m.percent || null,
+          eta: m.eta || null,
+          speed: m.speed || null,
+        });
+      } else if (m?.status === 'completed') {
+        entry.settled = true;
+        if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+        setNativeJob(jobKey, {
+          status: 'completed',
+          tier: 'aria2c',
+          filename: m.filename || filename,
+          alreadyExists: !!m.alreadyExists,
+        });
+        port.disconnect();
+        resolve();
+      } else if (m?.status === 'error') {
+        entry.settled = true;
+        if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+        port.disconnect();
+        if (!started && m.code === 'ARIA2C_NOT_FOUND') {
+          onFallback();
+          resolve();
+          return;
+        }
+        setNativeJob(jobKey, {
+          status: 'error',
+          tier: 'aria2c',
+          message: m.message || t('errDownloadFailed', undefined, 'Download failed'),
+        });
+        resolve();
+      }
+    });
+
+    port.onDisconnect.addListener(() => {
+      const err = chrome.runtime.lastError?.message || '';
+      if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+      if (entry.cancelled || entry.settled) {
+        resolve();
+        return;
+      }
+      if (!started) {
+        onFallback();
+        resolve();
+        return;
+      }
+      setNativeJob(jobKey, {
+        status: 'error',
+        tier: 'aria2c',
+        message: err || t('errNativeDisconnected', undefined, 'Native host disconnected unexpectedly.'),
+      });
+      resolve();
+    });
+
+    port.postMessage({
+      action: 'aria2c',
+      url,
+      referer: headers?.Referer || '',
+      userAgent: headers?.['User-Agent'] || '',
+      cookie,
+      filename,
+    });
+  });
+}
+
+async function runTier2OrTier3({ jobKey, url, headers, safeName, kind }) {
+  await setNativeJob(jobKey, { status: 'probing' });
+  await applyHeaders(headers || {});
+  let probe = { supportsRanges: false, totalBytes: null };
+  try {
+    probe = await probeRangeSupport(url);
+  } catch {
+    probe = { supportsRanges: false, totalBytes: null };
+  }
+
+  const decision = decideMp4Strategy({
+    mode: 'browser',
+    rangeSupported: !!(probe.supportsRanges && probe.totalBytes > 0),
+    filePickerSupported: true,
+  });
+
+  if (decision.tier === 'browser-mt') {
+    await chrome.storage.session.set({
+      [`mt-job:${jobKey}`]: {
+        jobKey,
+        url,
+        headers: headers || {},
+        filename: safeName,
+        kind: kind || 'mp4',
+        totalBytes: probe.totalBytes,
+      },
+    });
+    await setNativeJob(jobKey, { status: 'starting', tier: 'browser-mt' });
+    await chrome.windows.create({
+      url: chrome.runtime.getURL(`transfer.html?job=${encodeURIComponent(jobKey)}`),
+      type: 'popup',
+      width: 460,
+      height: 270,
+    });
+    return;
+  }
+
+  await startStandardDirectDownload({ url, filename: safeName, headers });
+  await setNativeJob(jobKey, {
+    status: 'completed',
+    tier: 'standard',
+    fallback: true,
+    filename: safeName,
+  });
+}
+
+async function startMp4Cascade({ url, headers, filename, kind, mode: overrideMode }) {
+  const jobKey = makeNativeJobKey(url, 'mp4');
+  const safeName = sanitizeMp4Filename(filename, kind || 'mp4');
+  const prev = activeNativePorts.get(jobKey);
+  if (prev) {
+    prev.cancelled = true;
+    prev.settled = true;
+    activeNativePorts.delete(jobKey);
+    try { prev.port.disconnect(); } catch {}
+  }
+
+  const stored = await chrome.storage.local.get('mp4DownloadMode');
+  const mode = normalizeMp4Mode(overrideMode ?? stored.mp4DownloadMode);
+
+  if (mode === 'standard') {
+    await startStandardDirectDownload({ url, filename: safeName, headers });
+    await setNativeJob(jobKey, { status: 'completed', tier: 'standard', filename: safeName });
+    return;
+  }
+
+  if (mode === 'auto') {
+    await setNativeJob(jobKey, { status: 'probing' });
+    const caps = await probeNativeCapabilities();
+    if (caps.nativeAvailable && caps.aria2cAvailable) {
+      await setNativeJob(jobKey, { status: 'starting', tier: 'aria2c' });
+      const cookie = await getCookieHeader(url);
+      let fellBack = false;
+      await launchNativeAria2c({
+        jobKey,
+        url,
+        headers,
+        filename: safeName,
+        cookie,
+        onFallback: () => { fellBack = true; },
+      });
+      if (!fellBack) return;
+    }
+  }
+
+  await runTier2OrTier3({ jobKey, url, headers, safeName, kind });
 }
 
 async function cancelNativeDownload({ url, quality, jobKey: rawKey }) {
@@ -288,6 +533,7 @@ async function cancelNativeDownload({ url, quality, jobKey: rawKey }) {
     activeNativePorts.delete(jobKey);
     try { entry.port.disconnect(); } catch {}
   }
+  chrome.runtime.sendMessage({ type: 'mt-cancel', jobKey }).catch(() => {});
   await setNativeJob(jobKey, { status: 'cancelled' });
 }
 
@@ -313,14 +559,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         return sendResponse({ ok: true });
       }
+      case 'probe-native':
+        return sendResponse(await probeNativeCapabilities());
       case 'native-download':
         await startNativeDownload(msg);
         return sendResponse({ ok: true });
       case 'native-cancel':
+      case 'mp4-cancel':
         await cancelNativeDownload(msg);
         return sendResponse({ ok: true });
+      case 'mp4-download':
+        await startMp4Cascade(msg);
+        return sendResponse({ ok: true });
+      case 'mt-job-update':
+        await setNativeJob(msg.jobKey, msg.state);
+        return sendResponse({ ok: true });
+      case 'mp4-fallback-standard':
+        await startStandardDirectDownload({ url: msg.url, filename: msg.filename, headers: msg.headers });
+        await setNativeJob(msg.jobKey, { status: 'completed', tier: 'standard', fallback: true, filename: msg.filename });
+        return sendResponse({ ok: true });
       case 'apply-headers':
-        await applyHeaders(msg.headers);
+        await applyHeaders(msg.headers, msg.tabId ?? sender.tab?.id);
         return sendResponse({ ok: true });
       case 'start-hls': {
         await applyHeaders(msg.job.headers);

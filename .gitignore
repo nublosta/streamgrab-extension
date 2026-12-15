@@ -1,8 +1,15 @@
-# Local downloader binaries & generated native host manifest
+# Local downloader / runtime binaries & generated native host manifest
 yt-dlp.exe
+aria2c.exe
 ffmpeg.exe
 ffprobe.exe
+deno.exe
 native-host/com.streamgrab.host.json
+
+# Packaged extension archives
+*.zip
+*.crx
+*.pem
 
 # Dependencies & caches
 node_modules/
@@ -21,5 +28,6 @@ Desktop.ini
 *.log
 *.part
 *.ytdl
+*.aria2
 tmp/
 temp/

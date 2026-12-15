@@ -1,0 +1,107 @@
+{
+  "extName": { "message": "StreamGrab — HLS, DASH & MP4 Downloader" },
+  "extDescription": { "message": "Erkennt DRM-freie HLS-, MPEG-DASH-, Vimeo-Embeds und direkte MP4/WebM-Streams; unterstützt Multi-Thread-Downloads via aria2c/Browser und yt-dlp." },
+  "popupTitle": { "message": "StreamGrab" },
+  "foundCount": {
+    "message": "$COUNT$ gefunden",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "clearBtn": { "message": "leeren" },
+  "settingsTooltip": { "message": "Download-Einstellungen" },
+  "mp4ModeLabel": { "message": "MP4-Modus" },
+  "mp4ModeAuto": { "message": "Auto (aria2c → Multi → Std)" },
+  "mp4ModeBrowser": { "message": "Browser Multi-Thread" },
+  "mp4ModeStandard": { "message": "Standard (1 Thread)" },
+  "aria2cReady": { "message": "aria2c bereit" },
+  "aria2cUnavailable": { "message": "aria2c aus" },
+  "emptyState": { "message": "Noch keine Streams erkannt. Video abspielen und dieses Popup erneut öffnen." },
+  "defaultVideoTitle": { "message": "video" },
+  "badgeVimeoPlayer": { "message": "Vimeo-Player" },
+  "badgeVimeoMaster": { "message": "Vimeo-Master" },
+  "badgeHlsStream": { "message": "HLS-Stream" },
+  "badgeDashManifest": { "message": "DASH-Manifest" },
+  "metaQualities": {
+    "message": "$COUNT$ Qualitäten",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "metaSegments": {
+    "message": "$COUNT$ Seg.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "metaLive": { "message": "LIVE" },
+  "qualityTooltip": { "message": "Qualität" },
+  "qualityBest": { "message": "Beste" },
+  "qualityAudio": { "message": "Nur Audio" },
+  "drmProtectedPrefix": { "message": "🔒 DRM-geschützt - Download nicht möglich" },
+  "btnDownload": { "message": "Download" },
+  "btnDownloadFormat": {
+    "message": "$FORMAT$ laden",
+    "placeholders": { "format": { "content": "$1" } }
+  },
+  "btnStarting": { "message": "Startet…" },
+  "btnDownloading": { "message": "Lädt…" },
+  "btnDownloadingPct": {
+    "message": "Lädt $PCT$%",
+    "placeholders": { "pct": { "content": "$1" } }
+  },
+  "btnMerging": { "message": "Zusammenführen…" },
+  "btnCancel": { "message": "Abbrechen" },
+  "btnCopyYtDlp": { "message": "yt-dlp-Befehl kopieren" },
+  "btnCopiedCmd": { "message": "Kopiert ✓" },
+  "statusStarting": { "message": "Startet…" },
+  "statusProbing": { "message": "Prüfe Range-Unterstützung…" },
+  "statusDownloading": { "message": "Lädt…" },
+  "statusDownloadingPct": {
+    "message": "Lädt $PCT$%",
+    "placeholders": { "pct": { "content": "$1" } }
+  },
+  "statusDownloadingEta": {
+    "message": "Lädt $PCT$% · $ETA$",
+    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+  },
+  "statusEtaSeconds": {
+    "message": "~$SEC$s übrig",
+    "placeholders": { "sec": { "content": "$1" } }
+  },
+  "statusEtaMinutes": {
+    "message": "~$MIN$m übrig",
+    "placeholders": { "min": { "content": "$1" } }
+  },
+  "statusEtaMinutesSeconds": {
+    "message": "~$MIN$m $SEC$s übrig",
+    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+  },
+  "statusEtaHours": {
+    "message": "~$HR$h übrig",
+    "placeholders": { "hr": { "content": "$1" } }
+  },
+  "statusEtaHoursMinutes": {
+    "message": "~$HR$h $MIN$m übrig",
+    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+  },
+  "statusEtaRaw": {
+    "message": "~$RAW$ übrig",
+    "placeholders": { "raw": { "content": "$1" } }
+  },
+  "statusMerging": { "message": "Video & Audio werden zusammengeführt…" },
+  "statusSavedDownloads": { "message": "In Downloads gespeichert" },
+  "statusSavedFile": { "message": "Auf Datenträger gespeichert" },
+  "statusAlreadyDownloads": { "message": "Bereits in Downloads" },
+  "statusCancelled": { "message": "Abgebrochen" },
+  "statusFallbackStandard": { "message": "Standard-Browser-Download gestartet" },
+  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusTierBrowserMt": {
+    "message": "Browser ×$THREADS$",
+    "placeholders": { "threads": { "content": "$1" } }
+  },
+  "errNativeNotInstalled": { "message": "Nativer Host nicht registriert. native-host\\install.bat mit Erweiterungs-ID ausführen und neu laden." },
+  "errNativeDisconnected": { "message": "Nativer Host unerwartet getrennt." },
+  "errDownloadFailed": { "message": "Download fehlgeschlagen" },
+  "transferTitle": { "message": "StreamGrab — Multi-Thread-Download" },
+  "transferHeading": { "message": "Browser Multi-Thread MP4" },
+  "transferReadyHint": { "message": "Unten klicken, um Speicherort zu wählen und parallelen Download zu starten." },
+  "transferChooseSaveBtn": { "message": "Speicherort wählen & starten" },
+  "transferMissingJob": { "message": "Transferauftrag nicht gefunden oder abgelaufen." },
+  "transferCloseBtn": { "message": "Schließen" },
+  "transferFallbackBtn": { "message": "Standard-Download nutzen" }
+}

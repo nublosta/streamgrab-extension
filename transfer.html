@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <title data-i18n="transferTitle">StreamGrab — Multi-Thread Download</title>
+    <link rel="stylesheet" crossorigin href="./assets/index-FPc2ogcP.css" />
+    <script type="module" crossorigin src="./transfer.js"></script>
+  </head>
+  <body class="sg-transfer-body">
+    <div class="flex flex-col p-3 gap-2">
+      <header class="flex items-center justify-between border-b border-white/10 pb-2">
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400"></span>
+          <h1 class="mono text-sm font-semibold tracking-tight" data-i18n="transferHeading">Browser Multi-Thread MP4</h1>
+        </div>
+        <span id="tierBadge" class="mono rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300"></span>
+      </header>
+      <div class="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+        <p id="fileName" class="mono truncate text-xs font-semibold text-zinc-200"></p>
+        <p id="fileSize" class="mono mt-1 text-[10px] text-zinc-400"></p>
+        <p id="hintText" class="mt-2 text-xs text-zinc-400" data-i18n="transferReadyHint">Click below to choose where to save and start parallel chunk transfers.</p>
+        <div class="mt-2.5 flex flex-wrap gap-1.5">
+          <button id="startBtn" type="button" class="mono rounded bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-black cursor-pointer whitespace-nowrap hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40" data-i18n="transferChooseSaveBtn">Choose Save Location &amp; Start</button>
+          <button id="cancelBtn" type="button" class="hidden mono rounded border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-300 cursor-pointer whitespace-nowrap hover:bg-red-500/20" data-i18n="btnCancel">Cancel</button>
+          <button id="fallbackBtn" type="button" class="hidden mono rounded border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 cursor-pointer whitespace-nowrap hover:bg-white/15" data-i18n="transferFallbackBtn">Use Standard Download</button>
+          <button id="closeBtn" type="button" class="hidden mono ml-auto rounded border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 cursor-pointer whitespace-nowrap hover:bg-white/15" data-i18n="transferCloseBtn">Close</button>
+        </div>
+        <div id="progressWrap" class="hidden mt-2.5">
+          <div class="mono flex justify-between text-[11px] text-sky-300">
+            <span id="statusText"></span>
+            <span id="speedText" class="text-[10px] text-zinc-400"></span>
+          </div>
+          <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div id="progressBar" class="h-full bg-sky-400 transition-all" style="width: 0%"></div>
+          </div>
+        </div>
+        <p id="doneText" class="hidden mono mt-2.5 text-[11px] text-emerald-300"></p>
+        <p id="errText" class="hidden mono mt-2.5 rounded border border-red-500/30 bg-red-500/10 px-2 py-1.5 text-[10px] leading-snug text-red-300 sg-err-wrap"></p>
+      </div>
+    </div>
+  </body>
+</html>

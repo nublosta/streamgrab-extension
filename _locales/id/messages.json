@@ -1,0 +1,107 @@
+{
+  "extName": { "message": "StreamGrab — Pengunduh HLS, DASH & MP4" },
+  "extDescription": { "message": "Mendeteksi HLS non-DRM, MPEG-DASH, embed Vimeo, dan MP4/WebM langsung; mendukung unduhan multi-thread aria2c/browser dan yt-dlp." },
+  "popupTitle": { "message": "StreamGrab" },
+  "foundCount": {
+    "message": "$COUNT$ ditemukan",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "clearBtn": { "message": "hapus" },
+  "settingsTooltip": { "message": "Pengaturan unduhan" },
+  "mp4ModeLabel": { "message": "Mode MP4" },
+  "mp4ModeAuto": { "message": "Otomatis (aria2c → Multi → Standar)" },
+  "mp4ModeBrowser": { "message": "Multi-Thread Browser" },
+  "mp4ModeStandard": { "message": "Standar Single-Thread" },
+  "aria2cReady": { "message": "aria2c siap" },
+  "aria2cUnavailable": { "message": "aria2c nonaktif" },
+  "emptyState": { "message": "Belum ada stream terdeteksi. Putar video lalu buka kembali popup ini." },
+  "defaultVideoTitle": { "message": "video" },
+  "badgeVimeoPlayer": { "message": "Pemutar Vimeo" },
+  "badgeVimeoMaster": { "message": "Master Vimeo" },
+  "badgeHlsStream": { "message": "Stream HLS" },
+  "badgeDashManifest": { "message": "Manifes DASH" },
+  "metaQualities": {
+    "message": "$COUNT$ kualitas",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "metaSegments": {
+    "message": "$COUNT$ segmen",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "metaLive": { "message": "LIVE" },
+  "qualityTooltip": { "message": "Kualitas" },
+  "qualityBest": { "message": "Terbaik" },
+  "qualityAudio": { "message": "Hanya audio" },
+  "drmProtectedPrefix": { "message": "🔒 Dilindungi DRM - Tidak Dapat Diunduh" },
+  "btnDownload": { "message": "Unduh" },
+  "btnDownloadFormat": {
+    "message": "Unduh $FORMAT$",
+    "placeholders": { "format": { "content": "$1" } }
+  },
+  "btnStarting": { "message": "Memulai…" },
+  "btnDownloading": { "message": "Mengunduh…" },
+  "btnDownloadingPct": {
+    "message": "Mengunduh $PCT$%",
+    "placeholders": { "pct": { "content": "$1" } }
+  },
+  "btnMerging": { "message": "Menggabungkan…" },
+  "btnCancel": { "message": "Batal" },
+  "btnCopyYtDlp": { "message": "Salin cmd yt-dlp" },
+  "btnCopiedCmd": { "message": "Tersalin ✓" },
+  "statusStarting": { "message": "Memulai…" },
+  "statusProbing": { "message": "Memeriksa dukungan Range…" },
+  "statusDownloading": { "message": "Mengunduh…" },
+  "statusDownloadingPct": {
+    "message": "Mengunduh $PCT$%",
+    "placeholders": { "pct": { "content": "$1" } }
+  },
+  "statusDownloadingEta": {
+    "message": "Mengunduh $PCT$% · $ETA$",
+    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+  },
+  "statusEtaSeconds": {
+    "message": "~$SEC$d tersisa",
+    "placeholders": { "sec": { "content": "$1" } }
+  },
+  "statusEtaMinutes": {
+    "message": "~$MIN$m tersisa",
+    "placeholders": { "min": { "content": "$1" } }
+  },
+  "statusEtaMinutesSeconds": {
+    "message": "~$MIN$m $SEC$d tersisa",
+    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+  },
+  "statusEtaHours": {
+    "message": "~$HR$j tersisa",
+    "placeholders": { "hr": { "content": "$1" } }
+  },
+  "statusEtaHoursMinutes": {
+    "message": "~$HR$j $MIN$m tersisa",
+    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+  },
+  "statusEtaRaw": {
+    "message": "~$RAW$ tersisa",
+    "placeholders": { "raw": { "content": "$1" } }
+  },
+  "statusMerging": { "message": "Menggabungkan video & audio…" },
+  "statusSavedDownloads": { "message": "Disimpan ke Downloads" },
+  "statusSavedFile": { "message": "Disimpan ke disk" },
+  "statusAlreadyDownloads": { "message": "Sudah ada di Downloads" },
+  "statusCancelled": { "message": "Dibatalkan" },
+  "statusFallbackStandard": { "message": "Unduhan browser standar dimulai" },
+  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusTierBrowserMt": {
+    "message": "Browser ×$THREADS$",
+    "placeholders": { "threads": { "content": "$1" } }
+  },
+  "errNativeNotInstalled": { "message": "Host natif belum terdaftar. Jalankan native-host\\install.bat dengan ID Ekstensi lalu muat ulang." },
+  "errNativeDisconnected": { "message": "Host natif terputus tiba-tiba." },
+  "errDownloadFailed": { "message": "Unduhan gagal" },
+  "transferTitle": { "message": "StreamGrab — Unduhan Multi-Thread" },
+  "transferHeading": { "message": "MP4 Multi-Thread Browser" },
+  "transferReadyHint": { "message": "Klik di bawah untuk memilih lokasi simpan dan memulai transfer paralel." },
+  "transferChooseSaveBtn": { "message": "Pilih Lokasi & Mulai" },
+  "transferMissingJob": { "message": "Tugas transfer tidak ditemukan atau kedaluwarsa." },
+  "transferCloseBtn": { "message": "Tutup" },
+  "transferFallbackBtn": { "message": "Gunakan Unduhan Standar" }
+}

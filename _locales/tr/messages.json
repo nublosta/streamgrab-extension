@@ -1,0 +1,107 @@
+{
+  "extName": { "message": "StreamGrab — HLS, DASH & MP4 İndirici" },
+  "extDescription": { "message": "DRM'siz HLS, MPEG-DASH, Vimeo yerleştirmeleri ve doğrudan MP4/WebM akışlarını algılar; aria2c/tarayıcı çoklu iş parçacığı ve yt-dlp destekler." },
+  "popupTitle": { "message": "StreamGrab" },
+  "foundCount": {
+    "message": "$COUNT$ bulundu",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "clearBtn": { "message": "temizle" },
+  "settingsTooltip": { "message": "İndirme ayarları" },
+  "mp4ModeLabel": { "message": "MP4 modu" },
+  "mp4ModeAuto": { "message": "Otomatik (aria2c → Çoklu → Std)" },
+  "mp4ModeBrowser": { "message": "Tarayıcı Çoklu İş Parçacığı" },
+  "mp4ModeStandard": { "message": "Standart Tek İş Parçacığı" },
+  "aria2cReady": { "message": "aria2c hazır" },
+  "aria2cUnavailable": { "message": "aria2c yok" },
+  "emptyState": { "message": "Henüz akış algılanmadı. Videoyu oynatın ve bu pencereyi tekrar açın." },
+  "defaultVideoTitle": { "message": "video" },
+  "badgeVimeoPlayer": { "message": "Vimeo Oynatıcı" },
+  "badgeVimeoMaster": { "message": "Vimeo Master" },
+  "badgeHlsStream": { "message": "HLS Akışı" },
+  "badgeDashManifest": { "message": "DASH Manifest" },
+  "metaQualities": {
+    "message": "$COUNT$ kalite",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "metaSegments": {
+    "message": "$COUNT$ parça",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "metaLive": { "message": "CANLI" },
+  "qualityTooltip": { "message": "Kalite" },
+  "qualityBest": { "message": "En iyi" },
+  "qualityAudio": { "message": "Sadece ses" },
+  "drmProtectedPrefix": { "message": "🔒 DRM Korumalı - İndirilemez" },
+  "btnDownload": { "message": "İndir" },
+  "btnDownloadFormat": {
+    "message": "$FORMAT$ İndir",
+    "placeholders": { "format": { "content": "$1" } }
+  },
+  "btnStarting": { "message": "Başlatılıyor…" },
+  "btnDownloading": { "message": "İndiriliyor…" },
+  "btnDownloadingPct": {
+    "message": "İndiriliyor %$PCT$",
+    "placeholders": { "pct": { "content": "$1" } }
+  },
+  "btnMerging": { "message": "Birleştiriliyor…" },
+  "btnCancel": { "message": "İptal" },
+  "btnCopyYtDlp": { "message": "yt-dlp komutu kopyala" },
+  "btnCopiedCmd": { "message": "Kopyalandı ✓" },
+  "statusStarting": { "message": "Başlatılıyor…" },
+  "statusProbing": { "message": "Range desteği kontrol ediliyor…" },
+  "statusDownloading": { "message": "İndiriliyor…" },
+  "statusDownloadingPct": {
+    "message": "İndiriliyor %$PCT$",
+    "placeholders": { "pct": { "content": "$1" } }
+  },
+  "statusDownloadingEta": {
+    "message": "İndiriliyor %$PCT$ · $ETA$",
+    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+  },
+  "statusEtaSeconds": {
+    "message": "~$SEC$ sn kaldı",
+    "placeholders": { "sec": { "content": "$1" } }
+  },
+  "statusEtaMinutes": {
+    "message": "~$MIN$ dk kaldı",
+    "placeholders": { "min": { "content": "$1" } }
+  },
+  "statusEtaMinutesSeconds": {
+    "message": "~$MIN$ dk $SEC$ sn kaldı",
+    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+  },
+  "statusEtaHours": {
+    "message": "~$HR$ sa kaldı",
+    "placeholders": { "hr": { "content": "$1" } }
+  },
+  "statusEtaHoursMinutes": {
+    "message": "~$HR$ sa $MIN$ dk kaldı",
+    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+  },
+  "statusEtaRaw": {
+    "message": "~$RAW$ kaldı",
+    "placeholders": { "raw": { "content": "$1" } }
+  },
+  "statusMerging": { "message": "Video ve ses birleştiriliyor…" },
+  "statusSavedDownloads": { "message": "İndirilenler'e kaydedildi" },
+  "statusSavedFile": { "message": "Diske kaydedildi" },
+  "statusAlreadyDownloads": { "message": "İndirilenler'de zaten var" },
+  "statusCancelled": { "message": "İptal edildi" },
+  "statusFallbackStandard": { "message": "Standart tarayıcı indirmesi başlatıldı" },
+  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusTierBrowserMt": {
+    "message": "Tarayıcı ×$THREADS$",
+    "placeholders": { "threads": { "content": "$1" } }
+  },
+  "errNativeNotInstalled": { "message": "Yerel ana bilgisayar kayıtlı değil. Uzantı kimliğinizle native-host\\install.bat çalıştırıp yeniden yükleyin." },
+  "errNativeDisconnected": { "message": "Yerel ana bilgisayar bağlantısı beklenmedik şekilde kesildi." },
+  "errDownloadFailed": { "message": "İndirme başarısız" },
+  "transferTitle": { "message": "StreamGrab — Çoklu İndirme" },
+  "transferHeading": { "message": "Tarayıcı Çoklu İş Parçacığı MP4" },
+  "transferReadyHint": { "message": "Kayıt konumunu seçmek ve paralel indirmeyi başlatmak için aşağıya tıklayın." },
+  "transferChooseSaveBtn": { "message": "Konum Seç ve Başlat" },
+  "transferMissingJob": { "message": "Aktarım görevi bulunamadı veya süresi doldu." },
+  "transferCloseBtn": { "message": "Kapat" },
+  "transferFallbackBtn": { "message": "Standart İndirme Kullan" }
+}

@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "StreamGrab — HLS & MP4 Downloader",
+  "name": "__MSG_extName__",
   "version": "2.0.0",
-  "description": "Detects non-DRM HLS, MPEG-DASH, Vimeo embeds, and direct MP4/WebM streams; supports one-click yt-dlp downloads via Native Messaging and quality presets.",
-  "permissions": ["activeTab", "scripting", "storage", "downloads", "webRequest", "offscreen", "nativeMessaging", "declarativeNetRequestWithHostAccess"],
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
+  "permissions": ["activeTab", "scripting", "storage", "downloads", "cookies", "webRequest", "offscreen", "nativeMessaging", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle", "all_frames": true }],

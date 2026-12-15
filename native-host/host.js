@@ -8,7 +8,6 @@ function fileUrlToPath(url) {
 }
 
 const projectRoot = fileUrlToPath(new URL('..', import.meta.url));
-const localYtDlp = `${projectRoot}\\yt-dlp.exe`;
 const downloadsDir = `${Deno.env.get('USERPROFILE') || Deno.env.get('HOME') || projectRoot}\\Downloads`;
 
 async function readExact(n) {
@@ -87,6 +86,25 @@ async function isNonEmptyFile(path) {
   }
 }
 
+async function resolveBinary(localName, pathName, env) {
+  const local = `${projectRoot}\\${localName}`;
+  if (await isNonEmptyFile(local)) return local;
+  try {
+    const res = await new Deno.Command(pathName, {
+      args: ['--version'],
+      env,
+      clearEnv: true,
+      stdin: 'null',
+      stdout: 'null',
+      stderr: 'null',
+    }).output();
+    if (res.success) return pathName;
+  } catch {
+    // Binary not found on PATH.
+  }
+  return null;
+}
+
 const normalizeQuality = (q) =>
   q === '1080p' || q === '720p' || q === '480p' || q === 'audio' ? q : 'best';
 
@@ -98,6 +116,25 @@ function getQualityArgs(quality) {
   }
   const h = q.slice(0, -1);
   return ['-f', `bv*[height<=${h}]+ba/b[height<=${h}]/b`, '-o', `%(title).80B [%(id).32B] [${q}].%(ext)s`];
+}
+
+function sanitizeAriaFilename(name) {
+  const base = String(name || 'video.mp4').split(/[\\/]/).pop() || 'video.mp4';
+  const clean = base.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim();
+  const m = /^(.+?)(\.[a-z0-9]{1,8})$/i.exec(clean);
+  if (!m) return clean.replace(/[. ]+$/g, '').slice(0, 80) || 'video.mp4';
+  const stem = m[1].replace(/[. ]+$/g, '').slice(0, 80).trim() || 'video';
+  return `${stem}${m[2]}`;
+}
+
+async function moveFile(src, dst) {
+  await Deno.mkdir(downloadsDir, { recursive: true });
+  try {
+    await Deno.rename(src, dst);
+  } catch {
+    await Deno.copyFile(src, dst);
+    await Deno.remove(src).catch(() => {});
+  }
 }
 
 async function findExistingByVimeoId(dir, videoId, quality) {
@@ -197,22 +234,8 @@ function watchDisconnect() {
   })();
 }
 
-try {
-  const msg = await readMessage();
-  if (msg === null) Deno.exit(0);
-  const { url, referer, quality: rawQuality } = msg ?? {};
-  const quality = normalizeQuality(rawQuality);
-  const qualityArgs = getQualityArgs(quality);
-
-  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
-    writeMessage({ status: 'error', message: 'Invalid stream URL' });
-    Deno.exit(0);
-  }
-  const validReferer = typeof referer === 'string' && /^https?:\/\//i.test(referer) ? referer : null;
-
-  watchDisconnect();
-
-  // Put the project root on PATH so yt-dlp finds ffmpeg.exe / ffprobe.exe there.
+function buildChildEnv() {
+  // Put the project root on PATH so yt-dlp/aria2c/ffmpeg are found there first.
   const env = Deno.env.toObject();
   let existingPath = '';
   for (const k of Object.keys(env)) {
@@ -222,7 +245,155 @@ try {
     }
   }
   env.PATH = `${projectRoot};${existingPath}`;
+  return env;
+}
 
+const stripAnsi = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
+const cleanHeaderVal = (v) =>
+  typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim() : '';
+
+async function handleAria2c(msg, env) {
+  const { url, referer, userAgent, cookie, filename } = msg;
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+    writeMessage({ status: 'error', message: 'Invalid stream URL', tier: 'aria2c' });
+    return;
+  }
+
+  const aria2Bin = await resolveBinary('aria2c.exe', 'aria2c', env);
+  if (!aria2Bin) {
+    writeMessage({ status: 'error', code: 'ARIA2C_NOT_FOUND', message: 'aria2c not found', tier: 'aria2c' });
+    return;
+  }
+
+  const validReferer = typeof referer === 'string' && /^https?:\/\//i.test(referer) ? cleanHeaderVal(referer) : null;
+  const validUa = cleanHeaderVal(userAgent);
+  const validCookie = cleanHeaderVal(cookie);
+  const safeFilename = sanitizeAriaFilename(filename);
+  const finalPath = `${downloadsDir}\\${safeFilename}`;
+
+  watchDisconnect();
+  writeMessage({ status: 'started', tier: 'aria2c' });
+
+  if ((await isNonEmptyFile(finalPath)) && !(await isNonEmptyFile(`${finalPath}.aria2`))) {
+    writeMessage({ status: 'completed', filename: safeFilename, alreadyExists: true, tier: 'aria2c' });
+    return;
+  }
+
+  tempDir = await Deno.makeTempDir({ prefix: 'streamgrab-aria2-' });
+  try {
+    const args = [
+      '-x', '8',
+      '-s', '8',
+      '-k', '1M',
+      '--file-allocation=none',
+      '--allow-overwrite=true',
+      '--auto-file-renaming=false',
+      '--enable-color=false',
+      '--show-console-readout=true',
+      '--summary-interval=1',
+      '--download-result=hide',
+      '--console-log-level=notice',
+      '-d', tempDir,
+      '-o', safeFilename,
+      ...(validReferer ? [`--referer=${validReferer}`] : []),
+      ...(validUa ? [`--user-agent=${validUa}`] : []),
+      ...(validCookie ? [`--header=Cookie: ${validCookie}`] : []),
+      url,
+    ];
+
+    const child = new Deno.Command(aria2Bin, {
+      args,
+      cwd: projectRoot,
+      env,
+      clearEnv: true,
+      stdin: 'null',
+      stdout: 'piped',
+      stderr: 'piped',
+    }).spawn();
+    activeChild = child;
+
+    const stdoutLines = [];
+    let lastProgAt = 0;
+
+    const handleLine = (rawLine) => {
+      if (cancelled) return;
+      const line = stripAnsi(rawLine).trim();
+      if (!line) return;
+      const pm = /\((\d+(?:\.\d+)?)%\)(?:.*?\bDL:([^\s\]]+))?(?:.*?\bETA:([^\s\]]+))?/i.exec(line);
+      if (pm) {
+        const now = Date.now();
+        if (now - lastProgAt >= 300) {
+          lastProgAt = now;
+          const speed = pm[2] ? (/\/s$/i.test(pm[2]) ? pm[2] : `${pm[2]}/s`) : '';
+          const eta = pm[3] || '';
+          writeMessage({ status: 'progress', percent: `${pm[1]}%`, speed, eta, tier: 'aria2c' });
+        }
+        return;
+      }
+      stdoutLines.push(line);
+    };
+
+    const readStdout = async () => {
+      const reader = child.stdout.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split(/[\r\n]+/);
+        buf = parts.pop() ?? '';
+        for (const part of parts) handleLine(part);
+      }
+      buf += dec.decode();
+      if (buf) handleLine(buf);
+    };
+
+    const [, stderrText, status] = await Promise.all([
+      readStdout(),
+      new Response(child.stderr).text(),
+      child.status,
+    ]);
+    activeChild = null;
+    if (cancelled) {
+      await cancelDone;
+      return;
+    }
+
+    const tempOut = `${tempDir}\\${safeFilename}`;
+    if (status.code === 0 && await isNonEmptyFile(tempOut)) {
+      await moveFile(tempOut, finalPath);
+      writeMessage({ status: 'completed', filename: safeFilename, alreadyExists: false, tier: 'aria2c' });
+    } else {
+      const stdoutText = stdoutLines.join('\n');
+      writeMessage({
+        status: 'error',
+        code: status.code,
+        message: lastErrorLine(stderrText, stdoutText) || `aria2c exited with code ${status.code}`,
+        tier: 'aria2c',
+      });
+    }
+  } finally {
+    if (cancelled && cancelDone) await cancelDone;
+    else await cleanupTempDir(tempDir);
+    tempDir = null;
+  }
+}
+
+async function handleYtdlp(msg, env) {
+  const { url, referer, quality: rawQuality } = msg;
+  const quality = normalizeQuality(rawQuality);
+  const qualityArgs = getQualityArgs(quality);
+
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+    writeMessage({ status: 'error', message: 'Invalid stream URL' });
+    return;
+  }
+  const validReferer = typeof referer === 'string' && /^https?:\/\//i.test(referer) ? referer : null;
+
+  watchDisconnect();
+
+  const localYtDlp = `${projectRoot}\\yt-dlp.exe`;
   const ytDlpPath = (await isNonEmptyFile(localYtDlp)) ? localYtDlp : 'yt-dlp';
 
   writeMessage({ status: 'started' });
@@ -233,7 +404,7 @@ try {
     const existing = await findExistingByVimeoId(downloadsDir, vimeoId, quality);
     if (existing) {
       writeMessage({ status: 'completed', filename: existing, alreadyExists: true });
-      Deno.exit(0);
+      return;
     }
   }
 
@@ -264,13 +435,16 @@ try {
     probeChild.status,
   ]);
   activeChild = null;
-  if (cancelled) Deno.exit(0);
+  if (cancelled) {
+    await cancelDone;
+    return;
+  }
   if (probeStatus.code === 0) {
     for (const line of probeOut.split(/\r?\n/)) {
       const existing = await findExistingFromPath(downloadsDir, line, quality);
       if (existing) {
         writeMessage({ status: 'completed', filename: existing, alreadyExists: true });
-        Deno.exit(0);
+        return;
       }
     }
   }
@@ -304,7 +478,6 @@ try {
     let alreadyExists = false;
     let lastProgAt = 0;
     let sentMerging = false;
-    const stripAnsi = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 
     const handleStdoutLine = (rawLine) => {
       if (cancelled) return;
@@ -370,6 +543,26 @@ try {
     if (cancelled && cancelDone) await cancelDone;
     else await cleanupTempDir(tempDir);
     tempDir = null;
+  }
+}
+
+try {
+  const msg = await readMessage();
+  if (msg === null) Deno.exit(0);
+
+  const env = buildChildEnv();
+  const action = msg?.action || 'ytdlp';
+
+  if (action === 'probe') {
+    const [aria2cBin, ytdlpBin] = await Promise.all([
+      resolveBinary('aria2c.exe', 'aria2c', env),
+      resolveBinary('yt-dlp.exe', 'yt-dlp', env),
+    ]);
+    writeMessage({ status: 'capabilities', aria2c: !!aria2cBin, ytdlp: !!ytdlpBin });
+  } else if (action === 'aria2c') {
+    await handleAria2c(msg, env);
+  } else {
+    await handleYtdlp(msg, env);
   }
 } catch (err) {
   try {
