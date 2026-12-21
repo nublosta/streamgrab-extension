@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Konum Seç ve Başlat" },
   "transferMissingJob": { "message": "Aktarım görevi bulunamadı veya süresi doldu." },
   "transferCloseBtn": { "message": "Kapat" },
-  "transferFallbackBtn": { "message": "Standart İndirme Kullan" }
+  "transferFallbackBtn": { "message": "Standart İndirme Kullan" },
+  "errHttpDenied": {
+    "message": "Erişim reddedildi (HTTP $CODE$) — bağlantı veya çerezlerin süresi dolmuş olabilir.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Medya bulunamadı (HTTP $CODE$) — bağlantının süresi dolmuş olabilir.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "Sunucu HTTP $CODE$ döndürdü.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "Sunucu bayt aralığı isteklerini reddetti." },
+  "errTimeout": { "message": "Bağlantı zaman aşımına uğradı." },
+  "errNetwork": { "message": "Ağ bağlantısı başarısız oldu." },
+  "errDns": { "message": "Medya ana bilgisayarı çözümlenemedi." },
+  "errDiskFull": { "message": "İndirilenler için yeterli disk alanı yok." },
+  "errAria2cGeneric": { "message": "aria2c indirmesi başarısız oldu." },
+  "errFfmpegNotFound": { "message": "ffmpeg bulunamadı. Video ve sesi birleştirmek için ffmpeg.exe dosyasını StreamGrab klasörüne veya PATH'e ekleyin." },
+  "errMuxFailed": { "message": "ffmpeg ile video ve ses birleştirilemedi." },
+  "btnShowLog": { "message": "Günlüğü göster" },
+  "btnCopyLog": { "message": "Günlüğü kopyala" },
+  "btnCopiedLog": { "message": "Günlük kopyalandı ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Video + Ses" },
+  "metaTracksVideo": { "message": "Yalnızca video" },
+  "metaTracksTooltip": { "message": "Parçalar" }
 }

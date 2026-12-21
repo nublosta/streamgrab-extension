@@ -1,12 +1,16 @@
 import {
   buildDedupeKey,
   detectManifestKind,
+  detectMetaMediaTrack,
   detectProgressiveExtension,
   evaluateProgressiveMedia,
   isFragmentedMediaUrl,
   isManifestKind,
   isVimeoCdnJsonUrl,
+  makeMetaJobKey,
   makeNativeJobKey,
+  mergeMetaTrack,
+  metaReferer,
   normalizeQuality,
 } from './stream-filters.js';
 import { t } from './i18n.js';
@@ -76,6 +80,26 @@ function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
     .catch(console.error);
 }
 
+function addMetaTrack(tabId, track, headers = {}) {
+  if (!track?.cleanUrl || tabId == null || tabId < 0) return;
+  queue = queue
+    .then(async () => {
+      let tabUrl = headers.Referer || '';
+      if (!tabUrl) {
+        try {
+          const tb = await chrome.tabs.get(tabId);
+          tabUrl = tb?.url || '';
+        } catch { /* ignore */ }
+      }
+      const list = await loadStreams(tabId);
+      const { list: nextList } = mergeMetaTrack(list, { ...track, headers, tabUrl });
+      await chrome.storage.session.set({ [streamsKey(tabId)]: nextList });
+      chrome.action.setBadgeText({ tabId, text: String(nextList.length) });
+      chrome.action.setBadgeBackgroundColor({ tabId, color: '#10b981' });
+    })
+    .catch(console.error);
+}
+
 chrome.storage.session.setAccessLevel?.({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' }).catch(() => {});
 
 const filter = { urls: ['<all_urls>'] };
@@ -109,6 +133,14 @@ chrome.webRequest.onHeadersReceived.addListener(
     const contentType = getHeader(details, 'content-type');
     const contentRange = getHeader(details, 'content-range');
     const contentLength = getHeader(details, 'content-length');
+
+    // Meta MSE chunk streams must run BEFORE detectManifestKind / evaluateProgressiveMedia
+    // because they carry bytestart/byteend params and arrive via fetch/XMLHttpRequest.
+    const metaTrack = detectMetaMediaTrack({ url: details.url, contentType, resourceType: details.type });
+    if (metaTrack) {
+      addMetaTrack(details.tabId, metaTrack, headers);
+      return;
+    }
 
     // Manifests first: Vimeo manifests live on adaptive hosts / under /sep/.
     const manifestKind = detectManifestKind(details.url, contentType, details.type);
@@ -399,6 +431,10 @@ function launchNativeAria2c({ jobKey, url, headers, filename, cookie, onFallback
         setNativeJob(jobKey, {
           status: 'error',
           tier: 'aria2c',
+          reason: m.reason || null,
+          httpStatus: m.httpStatus ?? null,
+          logPath: m.logPath || null,
+          logTail: m.logTail || null,
           message: m.message || t('errDownloadFailed', undefined, 'Download failed'),
         });
         resolve();
@@ -524,6 +560,135 @@ async function startMp4Cascade({ url, headers, filename, kind, mode: overrideMod
   await runTier2OrTier3({ jobKey, url, headers, safeName, kind });
 }
 
+async function runNativeJob({ jobKey, payload, tier }) {
+  const prev = activeNativePorts.get(jobKey);
+  if (prev) {
+    prev.cancelled = true;
+    prev.settled = true;
+    activeNativePorts.delete(jobKey);
+    try { prev.port.disconnect(); } catch {}
+  }
+  await setNativeJob(jobKey, { status: 'starting', tier });
+  let port;
+  try {
+    port = chrome.runtime.connectNative(NATIVE_HOST);
+  } catch (e) {
+    await setNativeJob(jobKey, { status: 'error', tier, notInstalled: true, message: String(e?.message || e) });
+    return;
+  }
+  const entry = { port, settled: false, cancelled: false };
+  activeNativePorts.set(jobKey, entry);
+
+  port.onMessage.addListener((m) => {
+    if (entry.cancelled || entry.settled) return;
+    if (m?.status === 'started') {
+      setNativeJob(jobKey, { status: 'progress', tier: m.tier || tier });
+    } else if (m?.status === 'progress') {
+      setNativeJob(jobKey, {
+        status: 'progress',
+        tier: m.tier || tier,
+        percent: m.percent || null,
+        eta: m.eta || null,
+        speed: m.speed || null,
+      });
+    } else if (m?.status === 'merging') {
+      setNativeJob(jobKey, { status: 'merging', tier: m.tier || tier, percent: '100%' });
+    } else if (m?.status === 'completed') {
+      entry.settled = true;
+      if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+      setNativeJob(jobKey, {
+        status: 'completed',
+        tier: m.tier || tier,
+        filename: m.filename || null,
+        alreadyExists: !!m.alreadyExists,
+      });
+      port.disconnect();
+    } else if (m?.status === 'error') {
+      entry.settled = true;
+      if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+      setNativeJob(jobKey, {
+        status: 'error',
+        tier: m.tier || tier,
+        reason: m.reason || null,
+        httpStatus: m.httpStatus ?? null,
+        logPath: m.logPath || null,
+        logTail: m.logTail || null,
+        message: m.message || t('errDownloadFailed', undefined, 'Download failed'),
+      });
+      port.disconnect();
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    const err = chrome.runtime.lastError?.message || '';
+    if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+    if (entry.cancelled || entry.settled) return;
+    const notInstalled = /not found|forbidden|not installed/i.test(err);
+    setNativeJob(jobKey, {
+      status: 'error',
+      tier,
+      notInstalled,
+      message: err || t('errNativeDisconnected', undefined, 'Native host disconnected unexpectedly.'),
+    });
+  });
+  port.postMessage(payload);
+}
+
+async function startMetaDownload({ streamId, tracks, mode, filename, headers, tabUrl }) {
+  const m = mode === 'video' || mode === 'audio' ? mode : 'av';
+  const jobKey = makeMetaJobKey(streamId, m);
+  const referer = metaReferer(tabUrl || headers?.Referer || '');
+  const userAgent = headers?.['User-Agent'] || navigator.userAgent || '';
+  const sampleUrl = tracks?.video || tracks?.muxed || tracks?.audio || '';
+  const cookie = sampleUrl ? await getCookieHeader(sampleUrl) : '';
+  await runNativeJob({
+    jobKey,
+    tier: 'meta',
+    payload: {
+      action: 'meta',
+      videoUrl: tracks?.video || '',
+      audioUrl: tracks?.audio || '',
+      muxedUrl: tracks?.muxed || '',
+      referer,
+      userAgent,
+      cookie,
+      filename: filename || 'meta-video.mp4',
+      mode: m,
+    },
+  });
+}
+
+async function revealLog(path) {
+  return new Promise((resolve) => {
+    let port;
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { port?.disconnect(); } catch {}
+      resolve(res);
+    };
+    const timer = setTimeout(() => finish({ ok: false, error: 'Timeout' }), 2500);
+    try {
+      port = chrome.runtime.connectNative(NATIVE_HOST);
+    } catch (e) {
+      finish({ ok: false, error: String(e?.message || e) });
+      return;
+    }
+    port.onMessage.addListener((m) => {
+      finish({ ok: m?.status === 'ok', error: m?.message });
+    });
+    port.onDisconnect.addListener(() => {
+      finish({ ok: false, error: chrome.runtime.lastError?.message || 'Disconnected' });
+    });
+    try {
+      port.postMessage({ action: 'reveal-log', path });
+    } catch (e) {
+      finish({ ok: false, error: String(e?.message || e) });
+    }
+  });
+}
+
 async function cancelNativeDownload({ url, quality, jobKey: rawKey }) {
   const jobKey = rawKey || makeNativeJobKey(url, quality);
   const entry = activeNativePorts.get(jobKey);
@@ -564,6 +729,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'native-download':
         await startNativeDownload(msg);
         return sendResponse({ ok: true });
+      case 'meta-download':
+        await startMetaDownload(msg);
+        return sendResponse({ ok: true });
+      case 'reveal-log':
+        return sendResponse(await revealLog(msg.path));
       case 'native-cancel':
       case 'mp4-cancel':
         await cancelNativeDownload(msg);

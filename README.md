@@ -15,6 +15,8 @@ A lightweight, local-first Manifest V3 browser extension and Windows Native Mess
 ## Overview & Features
 
 - **Adaptive Stream Detection & Deduplication**: Filters out fragmented fMP4/TS chunks while prioritizing manifests and collapsing duplicate CDN tokens into a single card.
+- **Meta / Threads MSE Streams**: Detects segmented `fbcdn.net` / `cdninstagram.com` media requests (`bytestart`/`byteend` or `video/mp4`/`audio/mp4`), preserves signed query tokens verbatim, groups video and audio tracks, and muxes them in `%TEMP%` with `ffmpeg` (`Video + Audio`, `Video only`, or `Audio only`).
+- **Readable `aria2c` Errors & Logs**: Strips noisy `aria2c` footers/tables in favor of localized failure reasons (HTTP status, range error, timeout, DNS, disk full), saving error logs to `%LOCALAPPDATA%\StreamGrab\logs` with **Show log** and **Copy log** actions.
 - **3-Tier Hybrid MP4/WebM Downloader**: Automatically cascades from multi-connection native `aria2c` to multi-threaded browser `Range` streaming (`transfer.html`) and standard `chrome.downloads` fallback.
 - **HLS Manifest Inspection**: Parses non-DRM HLS playlists to show segment count, duration, container type (`TS` / `fMP4`), variant count, `LIVE` status, and DRM detection.
 - **One-Click Native `yt-dlp` Downloads**: Runs `yt-dlp` + `ffmpeg` locally to merge video and audio into `%USERPROFILE%\Downloads` with live progress, speed, ETA, duplicate checks, and clean cancellation.
@@ -118,13 +120,15 @@ yt-dlp -U
 ├── chunks/m3u8-De5WsbHI.js    # M3U8 parser & formatting helpers
 ├── offscreen.html / .js       # Offscreen HLS muxing support
 ├── native-host/
-│   ├── host.js                # Deno Native Messaging host (probe, aria2c, yt-dlp, cleanup)
+│   ├── host.js                # Deno Native Messaging host (probe, aria2c, meta, ytdlp, reveal-log)
+│   ├── host-utils.js          # Pure error-parsing, log-tail, path-guard, and ffmpeg arg helpers
 │   ├── host.bat               # Windows stdio launcher for Deno
 │   └── install.bat            # Interactive manifest generator & HKCU registry installer
 └── tests/
     ├── verify_streamgrab.mjs  # Unit tests for filtering, dedupe, yt-dlp commands, and UI CSS
     ├── verify_mp4_and_i18n.mjs# Locale parity, chunk math, range probe, cascade & worker pool tests
-    └── verify_native_host.mjs # End-to-end host tests (probe, aria2c, yt-dlp presets, long URLs, cancel)
+    ├── verify_meta_and_errors.mjs # Error-noise stripping, path guards, and Meta stream grouping tests
+    └── verify_native_host.mjs # End-to-end host tests (probe, aria2c, meta mux, 403 logs, ytdlp, cancel)
 ```
 
 ### Verification
@@ -132,9 +136,10 @@ yt-dlp -U
 Type-check all JavaScript modules and run the verification suite with Deno:
 
 ```powershell
-deno check --no-lock i18n.js stream-filters.js mp4-downloader.js background.js index.js transfer.js native-host/host.js tests/verify_streamgrab.mjs tests/verify_mp4_and_i18n.mjs tests/verify_native_host.mjs
+deno check --no-lock i18n.js stream-filters.js mp4-downloader.js background.js index.js transfer.js native-host/host.js native-host/host-utils.js tests/verify_streamgrab.mjs tests/verify_mp4_and_i18n.mjs tests/verify_meta_and_errors.mjs tests/verify_native_host.mjs
 deno run --allow-read tests/verify_streamgrab.mjs
 deno run --allow-read --allow-net tests/verify_mp4_and_i18n.mjs
+deno run --allow-read tests/verify_meta_and_errors.mjs
 deno run --allow-run --allow-read --allow-write --allow-env --allow-net tests/verify_native_host.mjs
 ```
 

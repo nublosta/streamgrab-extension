@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "स्थान चुनें और शुरू करें" },
   "transferMissingJob": { "message": "ट्रांसफर कार्य नहीं मिला या समाप्त हो गया।" },
   "transferCloseBtn": { "message": "बंद करें" },
-  "transferFallbackBtn": { "message": "मानक डाउनलोड उपयोग करें" }
+  "transferFallbackBtn": { "message": "मानक डाउनलोड उपयोग करें" },
+  "errHttpDenied": {
+    "message": "पहुँच अस्वीकृत (HTTP $CODE$) — लिंक या cookies समाप्त हो सकते हैं।",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "मीडिया नहीं मिला (HTTP $CODE$) — लिंक समाप्त हो सकता है।",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "सर्वर ने HTTP $CODE$ लौटाया।",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "सर्वर ने बाइट-रेंज अनुरोध अस्वीकार कर दिए।" },
+  "errTimeout": { "message": "कनेक्शन समय समाप्त हो गया।" },
+  "errNetwork": { "message": "नेटवर्क कनेक्शन विफल रहा।" },
+  "errDns": { "message": "मीडिया होस्ट हल नहीं हो सका।" },
+  "errDiskFull": { "message": "Downloads में पर्याप्त डिस्क स्थान नहीं है।" },
+  "errAria2cGeneric": { "message": "aria2c डाउनलोड विफल रहा।" },
+  "errFfmpegNotFound": { "message": "ffmpeg नहीं मिला। वीडियो और ऑडियो जोड़ने के लिए ffmpeg.exe को StreamGrab फ़ोल्डर या PATH में रखें।" },
+  "errMuxFailed": { "message": "ffmpeg से वीडियो और ऑडियो जोड़ने में विफल।" },
+  "btnShowLog": { "message": "लॉग दिखाएँ" },
+  "btnCopyLog": { "message": "लॉग कॉपी करें" },
+  "btnCopiedLog": { "message": "लॉग कॉपी किया गया ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "वीडियो + ऑडियो" },
+  "metaTracksVideo": { "message": "केवल वीडियो" },
+  "metaTracksTooltip": { "message": "ट्रैक" }
 }

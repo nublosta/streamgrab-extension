@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Escolher local e iniciar" },
   "transferMissingJob": { "message": "Tarefa não encontrada ou expirada." },
   "transferCloseBtn": { "message": "Fechar" },
-  "transferFallbackBtn": { "message": "Usar download padrão" }
+  "transferFallbackBtn": { "message": "Usar download padrão" },
+  "errHttpDenied": {
+    "message": "Acesso negado (HTTP $CODE$) — o link ou os cookies podem ter expirado.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Mídia não encontrada (HTTP $CODE$) — o link pode ter expirado.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "O servidor retornou HTTP $CODE$.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "O servidor rejeitou requisições de intervalo de bytes." },
+  "errTimeout": { "message": "Tempo limite de conexão esgotado." },
+  "errNetwork": { "message": "Falha na conexão de rede." },
+  "errDns": { "message": "Não foi possível resolver o host de mídia." },
+  "errDiskFull": { "message": "Espaço em disco insuficiente em Downloads." },
+  "errAria2cGeneric": { "message": "Falha no download com aria2c." },
+  "errFfmpegNotFound": { "message": "ffmpeg não encontrado. Coloque ffmpeg.exe na pasta do StreamGrab ou no PATH para mesclar vídeo e áudio." },
+  "errMuxFailed": { "message": "Falha ao mesclar vídeo e áudio com ffmpeg." },
+  "btnShowLog": { "message": "Ver log" },
+  "btnCopyLog": { "message": "Copiar log" },
+  "btnCopiedLog": { "message": "Log copiado ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Vídeo + Áudio" },
+  "metaTracksVideo": { "message": "Somente vídeo" },
+  "metaTracksTooltip": { "message": "Faixas" }
 }

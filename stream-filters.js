@@ -162,13 +162,14 @@ export function getStreamBadge(kind) {
     case 'hls': return { label: t('badgeHlsStream', undefined, 'HLS Stream'), className: 'bg-sky-500/15 text-sky-300' };
     case 'dash': return { label: t('badgeDashManifest', undefined, 'DASH Manifest'), className: 'bg-amber-500/15 text-amber-300' };
     case 'vimeo': return { label: t('badgeVimeoMaster', undefined, 'Vimeo Master'), className: 'bg-emerald-500/15 text-emerald-300' };
+    case 'meta': return { label: t('badgeMetaStream', undefined, 'Meta Video'), className: 'bg-sky-500/15 text-sky-300' };
     case 'mp4': return { label: 'MP4', className: 'bg-violet-500/15 text-violet-300' };
     case 'webm': return { label: 'WEBM', className: 'bg-violet-500/15 text-violet-300' };
     default: return { label: String(kind || 'stream').toUpperCase(), className: 'bg-violet-500/15 text-violet-300' };
   }
 }
 
-const KIND_RANK = { 'vimeo-player': 0, hls: 1, dash: 2, vimeo: 3, mp4: 4, webm: 5 };
+const KIND_RANK = { 'vimeo-player': 0, hls: 1, dash: 2, vimeo: 3, meta: 4, mp4: 5, webm: 6 };
 const isMasterLike = (url) => {
   try { return /(master|playlist|index)/i.test(new URL(url).pathname); } catch { return false; }
 };
@@ -176,8 +177,8 @@ const isMasterLike = (url) => {
 /** Manifests first, then progressive files; stable by detection time. */
 export function sortStreams(streams) {
   return [...streams].sort((a, b) => {
-    const ra = KIND_RANK[a.kind] ?? 5;
-    const rb = KIND_RANK[b.kind] ?? 5;
+    const ra = KIND_RANK[a.kind] ?? 7;
+    const rb = KIND_RANK[b.kind] ?? 7;
     if (ra !== rb) return ra - rb;
     if (a.kind === 'hls' && b.kind === 'hls') {
       const ma = isMasterLike(a.url);
@@ -186,6 +187,179 @@ export function sortStreams(streams) {
     }
     return (a.detectedAt ?? 0) - (b.detectedAt ?? 0);
   });
+}
+
+// --- Meta / Threads / Instagram / Facebook MSE chunk-stream helpers ---
+
+export function isMetaCdnHost(host) {
+  const h = String(host || '').toLowerCase();
+  return h === 'fbcdn.net' || h.endsWith('.fbcdn.net') ||
+    h === 'cdninstagram.com' || h.endsWith('.cdninstagram.com');
+}
+
+/**
+ * Drop ONLY bytestart/byteend at the raw query-string level.
+ * Never rebuild with URLSearchParams, which re-encodes characters and breaks signed Meta URLs.
+ */
+export function cleanMetaUrl(url) {
+  const noHash = String(url || '').split('#')[0];
+  const qIdx = noHash.indexOf('?');
+  if (qIdx < 0) return noHash;
+  const base = noHash.slice(0, qIdx);
+  const query = noHash.slice(qIdx + 1);
+  if (!query) return base;
+  const kept = query
+    .split('&')
+    .filter((part) => part.length > 0 && !/^(?:bytestart|byteend)(?:=|$)/i.test(part));
+  return kept.length ? `${base}?${kept.join('&')}` : base;
+}
+
+/** Safely decode Meta's base64url `efg` query parameter JSON. */
+export function parseMetaEfg(url) {
+  const u = parseUrl(url);
+  if (!u) return null;
+  const rawEfg = u.searchParams.get('efg');
+  if (!rawEfg) return null;
+  try {
+    let b64 = rawEfg.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const obj = JSON.parse(atob(b64));
+    if (!obj || typeof obj !== 'object') return null;
+    const rawId = obj.video_id ?? obj.xpv_asset_id ?? obj.asset_id ?? null;
+    return {
+      videoId: rawId != null ? String(rawId) : null,
+      vencodeTag: typeof obj.vencode_tag === 'string' ? obj.vencode_tag : null,
+      raw: obj,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Detect segmented or progressive Meta CDN media requests (fbcdn.net / cdninstagram.com).
+ * Must run BEFORE detectManifestKind / evaluateProgressiveMedia.
+ */
+export function detectMetaMediaTrack({ url, contentType, resourceType }) {
+  const u = parseUrl(url);
+  if (!u || !isMetaCdnHost(u.hostname)) return null;
+
+  const pathname = u.pathname.toLowerCase();
+  if (/\.(m3u8|mpd|js|css|json|jpg|jpeg|png|webp|gif|svg|woff2?)$/i.test(pathname)) return null;
+  if (/(?:^|\/)(?:master|playlist)\.json$/i.test(pathname)) return null;
+
+  const ct = normType(contentType);
+  if (/^(?:image|text|font)\//.test(ct) || ct === 'application/javascript') return null;
+
+  const hasByteRange = /[?&](?:bytestart|byteend)=/i.test(u.search);
+  const isAvCt = ct === 'video/mp4' || ct === 'audio/mp4' || ct === 'video/webm' || ct === 'audio/webm';
+  const isMediaExt = /\.(?:mp4|m4a)$/i.test(pathname);
+  const validType = !resourceType || ['xmlhttprequest', 'fetch', 'media', 'other'].includes(resourceType);
+
+  if (!isAvCt && !(hasByteRange && (!ct || ct === 'application/octet-stream')) && !(isMediaExt && validType)) {
+    return null;
+  }
+
+  const efg = parseMetaEfg(url);
+  let trackType = 'video';
+  if (ct.startsWith('audio/')) {
+    trackType = 'audio';
+  } else if (efg?.vencodeTag) {
+    if (/audio/i.test(efg.vencodeTag)) trackType = 'audio';
+    else if (/progressive|muxed/i.test(efg.vencodeTag)) trackType = 'muxed';
+    else if (/dash|video|vp9|av1|h264|hevc/i.test(efg.vencodeTag)) trackType = 'video';
+  } else if (/\.(?:m4a)$/i.test(pathname) || /(?:^|[_/-])audio(?:[_/-]|$)/i.test(pathname)) {
+    trackType = 'audio';
+  }
+
+  const cleanUrl = cleanMetaUrl(url);
+  const assetKey = `${u.hostname.toLowerCase()}${u.pathname}${efg?.vencodeTag ? `|${efg.vencodeTag}` : ''}`;
+  const groupKey = efg?.videoId ? `meta-vid:${efg.videoId}` : null;
+
+  return {
+    cleanUrl,
+    trackType,
+    assetKey,
+    groupKey,
+    videoId: efg?.videoId ?? null,
+    vencodeTag: efg?.vencodeTag ?? null,
+  };
+}
+
+export function metaReferer(tabUrl) {
+  const u = parseUrl(tabUrl);
+  if (u) {
+    const h = u.hostname.toLowerCase();
+    if (
+      h === 'threads.com' || h.endsWith('.threads.com') ||
+      h === 'threads.net' || h.endsWith('.threads.net') ||
+      h === 'instagram.com' || h.endsWith('.instagram.com') ||
+      h === 'facebook.com' || h.endsWith('.facebook.com')
+    ) {
+      return tabUrl;
+    }
+  }
+  return 'https://www.threads.com/';
+}
+
+export const makeMetaJobKey = (streamId, mode = 'av') => `meta::${streamId}::${mode}`;
+
+const META_PAIR_WINDOW_MS = 120_000;
+
+/**
+ * Merge a detected Meta media track into a tab's stream list.
+ * Groups by `efg` videoId when available, otherwise pairs complementary ungrouped video+audio tracks within 120s.
+ */
+export function mergeMetaTrack(list, track, now = Date.now()) {
+  const nextList = list.map((item) => ({
+    ...item,
+    ...(item.tracks ? { tracks: { ...item.tracks } } : {}),
+    ...(item.metaAssetKeys ? { metaAssetKeys: [...item.metaAssetKeys] } : {}),
+  }));
+
+  const target = nextList.find((s) => {
+    if (s.kind !== 'meta') return false;
+    if (track.groupKey && s.metaGroupKey === track.groupKey) return true;
+    if (s.metaAssetKeys?.includes(track.assetKey)) return true;
+    if (!track.groupKey && !s.metaGroupKey) {
+      const sameTab = (s.tabUrl || '') === (track.tabUrl || '');
+      const recent = now - (s.updatedAt ?? s.detectedAt ?? 0) <= META_PAIR_WINDOW_MS;
+      const missingTrack = !s.tracks?.[track.trackType];
+      if (sameTab && recent && missingTrack) return true;
+    }
+    return false;
+  });
+
+  if (target) {
+    target.tracks = { ...(target.tracks || {}), [track.trackType]: track.cleanUrl };
+    if (!target.metaAssetKeys.includes(track.assetKey)) target.metaAssetKeys.push(track.assetKey);
+    target.url = target.tracks.video || target.tracks.muxed || target.tracks.audio;
+    target.headers = { ...(target.headers || {}), ...(track.headers || {}) };
+    target.updatedAt = now;
+    if (track.tabUrl && !target.tabUrl) target.tabUrl = track.tabUrl;
+    if (track.pageTitle && !target.pageTitle) target.pageTitle = track.pageTitle;
+    return { list: nextList, entry: target };
+  }
+
+  const entry = {
+    id: crypto.randomUUID(),
+    kind: 'meta',
+    isManifest: false,
+    url: track.cleanUrl,
+    dedupeKey: track.groupKey || `meta|${track.assetKey}`,
+    metaGroupKey: track.groupKey || null,
+    metaAssetKeys: [track.assetKey],
+    videoId: track.videoId || null,
+    tracks: { [track.trackType]: track.cleanUrl },
+    headers: track.headers || {},
+    tabUrl: track.tabUrl || '',
+    fileSize: null,
+    detectedAt: now,
+    updatedAt: now,
+    ...(track.pageTitle ? { pageTitle: track.pageTitle } : {}),
+  };
+  nextList.push(entry);
+  return { list: nextList, entry };
 }
 
 export const getQualityOptions = () => [

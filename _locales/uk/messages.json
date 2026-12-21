@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Вибрати файл і почати" },
   "transferMissingJob": { "message": "Завдання не знайдено або термін дії минув." },
   "transferCloseBtn": { "message": "Закрити" },
-  "transferFallbackBtn": { "message": "Стандартне завантаження" }
+  "transferFallbackBtn": { "message": "Стандартне завантаження" },
+  "errHttpDenied": {
+    "message": "Доступ заборонено (HTTP $CODE$) — посилання або cookies могли застаріти.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Медіа не знайдено (HTTP $CODE$) — посилання могло застаріти.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "Сервер повернув HTTP $CODE$.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "Сервер відхилив запити діапазону байтів." },
+  "errTimeout": { "message": "Час очікування з'єднання вичерпано." },
+  "errNetwork": { "message": "Помилка мережевого з'єднання." },
+  "errDns": { "message": "Не вдалося визначити хост медіа." },
+  "errDiskFull": { "message": "Недостатньо місця на диску в папці Завантаження." },
+  "errAria2cGeneric": { "message": "Помилка завантаження aria2c." },
+  "errFfmpegNotFound": { "message": "ffmpeg не знайдено. Покладіть ffmpeg.exe у папку StreamGrab або додайте в PATH, щоб об'єднати відео й аудіо." },
+  "errMuxFailed": { "message": "Не вдалося об'єднати відео й аудіо за допомогою ffmpeg." },
+  "btnShowLog": { "message": "Показати лог" },
+  "btnCopyLog": { "message": "Копіювати лог" },
+  "btnCopiedLog": { "message": "Лог скопійовано ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Відео + Аудіо" },
+  "metaTracksVideo": { "message": "Лише відео" },
+  "metaTracksTooltip": { "message": "Доріжки" }
 }

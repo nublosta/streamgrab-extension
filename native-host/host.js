@@ -1,5 +1,12 @@
 // StreamGrab native messaging host (Deno).
 // stdout carries ONLY length-prefixed JSON frames: never use console.log here.
+import {
+  buildMetaFfmpegArgs,
+  isPathInside,
+  stripToolNoise,
+  summarizeAria2cError,
+  tailText,
+} from './host-utils.js';
 
 function fileUrlToPath(url) {
   let p = decodeURIComponent(url.pathname);
@@ -9,6 +16,41 @@ function fileUrlToPath(url) {
 
 const projectRoot = fileUrlToPath(new URL('..', import.meta.url));
 const downloadsDir = `${Deno.env.get('USERPROFILE') || Deno.env.get('HOME') || projectRoot}\\Downloads`;
+const logsDir = `${Deno.env.get('LOCALAPPDATA') || Deno.env.get('TEMP') || projectRoot}\\StreamGrab\\logs`;
+
+async function removeFileSafe(path) {
+  if (path) await Deno.remove(path).catch(() => {});
+}
+
+async function pruneLogs(maxKeep = 20) {
+  try {
+    const names = [];
+    for await (const entry of Deno.readDir(logsDir)) {
+      if (entry.isFile && entry.name.endsWith('.log')) names.push(entry.name);
+    }
+    names.sort().reverse();
+    for (const name of names.slice(maxKeep)) {
+      await removeFileSafe(`${logsDir}\\${name}`);
+    }
+  } catch { /* logsDir may not exist yet */ }
+}
+
+async function createLogPath(prefix) {
+  await Deno.mkdir(logsDir, { recursive: true });
+  await pruneLogs(20);
+  const ts = new Date().toISOString().replace(/[:.]/g, '-');
+  const rand = Math.floor(Math.random() * 0xffff).toString(16).padStart(4, '0');
+  return `${logsDir}\\${prefix}-${ts}-${rand}.log`;
+}
+
+async function readLogTail(path) {
+  try {
+    const text = await Deno.readTextFile(path);
+    return tailText(text, 6000);
+  } catch {
+    return '';
+  }
+}
 
 async function readExact(n) {
   const buf = new Uint8Array(n);
@@ -59,8 +101,8 @@ function extractFilename(text) {
 
 function lastErrorLine(stderrText, stdoutText) {
   const pick = (t) => {
-    const lines = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    return lines.reverse().find((l) => /error/i.test(l)) ?? lines[0] ?? null;
+    const lines = stripToolNoise(t);
+    return [...lines].reverse().find((l) => /error|exception|failed/i.test(l)) ?? lines[lines.length - 1] ?? null;
   };
   return pick(stderrText) ?? pick(stdoutText);
 }
@@ -86,12 +128,12 @@ async function isNonEmptyFile(path) {
   }
 }
 
-async function resolveBinary(localName, pathName, env) {
+async function resolveBinary(localName, pathName, env, versionArg = '--version') {
   const local = `${projectRoot}\\${localName}`;
   if (await isNonEmptyFile(local)) return local;
   try {
     const res = await new Deno.Command(pathName, {
-      args: ['--version'],
+      args: [versionArg],
       env,
       clearEnv: true,
       stdin: 'null',
@@ -185,7 +227,9 @@ async function cleanupTempDir(dir) {
 }
 
 let activeChild = null;
+let activeFetchAc = null;
 let tempDir = null;
+let activeLogPath = null;
 let cancelled = false;
 let cancelDone = null;
 
@@ -225,9 +269,12 @@ function watchDisconnect() {
     } catch { /* stdin closed / errored */ }
     cancelled = true;
     cancelDone = (async () => {
+      try { activeFetchAc?.abort(); } catch { /* ignore */ }
       await killActiveChild();
       await cleanupTempDir(tempDir);
       tempDir = null;
+      await removeFileSafe(activeLogPath);
+      activeLogPath = null;
     })();
     await cancelDone;
     Deno.exit(0);
@@ -251,6 +298,92 @@ function buildChildEnv() {
 const stripAnsi = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 const cleanHeaderVal = (v) =>
   typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim() : '';
+
+async function runAria2cTrack({ bin, url, dir, outName, referer, userAgent, cookie, logPath, env, onPercent }) {
+  const args = [
+    '-x', '8',
+    '-s', '8',
+    '-k', '1M',
+    '--file-allocation=none',
+    '--allow-overwrite=true',
+    '--auto-file-renaming=false',
+    '--enable-color=false',
+    '--show-console-readout=true',
+    '--summary-interval=1',
+    '--download-result=hide',
+    '--console-log-level=notice',
+    ...(logPath ? [`--log=${logPath}`, '--log-level=notice'] : []),
+    '-d', dir,
+    '-o', outName,
+    ...(referer ? [`--referer=${referer}`] : []),
+    ...(userAgent ? [`--user-agent=${userAgent}`] : []),
+    ...(cookie ? [`--header=Cookie: ${cookie}`] : []),
+    url,
+  ];
+
+  const child = new Deno.Command(bin, {
+    args,
+    cwd: projectRoot,
+    env,
+    clearEnv: true,
+    stdin: 'null',
+    stdout: 'piped',
+    stderr: 'piped',
+  }).spawn();
+  activeChild = child;
+
+  const stdoutLines = [];
+  let lastProgAt = 0;
+
+  const handleLine = (rawLine) => {
+    if (cancelled) return;
+    const line = stripAnsi(rawLine).trim();
+    if (!line) return;
+    const pm = /\((\d+(?:\.\d+)?)%\)(?:.*?\bDL:([^\s\]]+))?(?:.*?\bETA:([^\s\]]+))?/i.exec(line);
+    if (pm) {
+      const now = Date.now();
+      if (now - lastProgAt >= 300) {
+        lastProgAt = now;
+        const speed = pm[2] ? (/\/s$/i.test(pm[2]) ? pm[2] : `${pm[2]}/s`) : '';
+        const eta = pm[3] || '';
+        onPercent?.({ pct: Number(pm[1]), speed, eta });
+      }
+      return;
+    }
+    stdoutLines.push(line);
+  };
+
+  const readStdout = async () => {
+    const reader = child.stdout.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split(/[\r\n]+/);
+      buf = parts.pop() ?? '';
+      for (const part of parts) handleLine(part);
+    }
+    buf += dec.decode();
+    if (buf) handleLine(buf);
+  };
+
+  const [, stderrText, status] = await Promise.all([
+    readStdout(),
+    new Response(child.stderr).text(),
+    child.status,
+  ]);
+  activeChild = null;
+  const outPath = `${dir}\\${outName}`;
+  return {
+    ok: status.code === 0 && await isNonEmptyFile(outPath),
+    code: status.code,
+    stderrText,
+    stdoutText: stdoutLines.join('\n'),
+    outPath,
+  };
+}
 
 async function handleAria2c(msg, env) {
   const { url, referer, userAgent, cookie, filename } = msg;
@@ -280,103 +413,330 @@ async function handleAria2c(msg, env) {
   }
 
   tempDir = await Deno.makeTempDir({ prefix: 'streamgrab-aria2-' });
+  const logPath = await createLogPath('aria2c');
+  activeLogPath = logPath;
   try {
-    const args = [
-      '-x', '8',
-      '-s', '8',
-      '-k', '1M',
-      '--file-allocation=none',
-      '--allow-overwrite=true',
-      '--auto-file-renaming=false',
-      '--enable-color=false',
-      '--show-console-readout=true',
-      '--summary-interval=1',
-      '--download-result=hide',
-      '--console-log-level=notice',
-      '-d', tempDir,
-      '-o', safeFilename,
-      ...(validReferer ? [`--referer=${validReferer}`] : []),
-      ...(validUa ? [`--user-agent=${validUa}`] : []),
-      ...(validCookie ? [`--header=Cookie: ${validCookie}`] : []),
+    const res = await runAria2cTrack({
+      bin: aria2Bin,
       url,
-    ];
-
-    const child = new Deno.Command(aria2Bin, {
-      args,
-      cwd: projectRoot,
+      dir: tempDir,
+      outName: safeFilename,
+      referer: validReferer,
+      userAgent: validUa,
+      cookie: validCookie,
+      logPath,
       env,
-      clearEnv: true,
-      stdin: 'null',
-      stdout: 'piped',
-      stderr: 'piped',
-    }).spawn();
-    activeChild = child;
-
-    const stdoutLines = [];
-    let lastProgAt = 0;
-
-    const handleLine = (rawLine) => {
-      if (cancelled) return;
-      const line = stripAnsi(rawLine).trim();
-      if (!line) return;
-      const pm = /\((\d+(?:\.\d+)?)%\)(?:.*?\bDL:([^\s\]]+))?(?:.*?\bETA:([^\s\]]+))?/i.exec(line);
-      if (pm) {
-        const now = Date.now();
-        if (now - lastProgAt >= 300) {
-          lastProgAt = now;
-          const speed = pm[2] ? (/\/s$/i.test(pm[2]) ? pm[2] : `${pm[2]}/s`) : '';
-          const eta = pm[3] || '';
-          writeMessage({ status: 'progress', percent: `${pm[1]}%`, speed, eta, tier: 'aria2c' });
-        }
-        return;
-      }
-      stdoutLines.push(line);
-    };
-
-    const readStdout = async () => {
-      const reader = child.stdout.getReader();
-      const dec = new TextDecoder();
-      let buf = '';
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const parts = buf.split(/[\r\n]+/);
-        buf = parts.pop() ?? '';
-        for (const part of parts) handleLine(part);
-      }
-      buf += dec.decode();
-      if (buf) handleLine(buf);
-    };
-
-    const [, stderrText, status] = await Promise.all([
-      readStdout(),
-      new Response(child.stderr).text(),
-      child.status,
-    ]);
-    activeChild = null;
+      onPercent: ({ pct, speed, eta }) => {
+        writeMessage({ status: 'progress', percent: `${pct}%`, speed, eta, tier: 'aria2c' });
+      },
+    });
     if (cancelled) {
       await cancelDone;
       return;
     }
 
-    const tempOut = `${tempDir}\\${safeFilename}`;
-    if (status.code === 0 && await isNonEmptyFile(tempOut)) {
-      await moveFile(tempOut, finalPath);
+    if (res.ok) {
+      await moveFile(res.outPath, finalPath);
+      await removeFileSafe(logPath);
+      activeLogPath = null;
       writeMessage({ status: 'completed', filename: safeFilename, alreadyExists: false, tier: 'aria2c' });
     } else {
-      const stdoutText = stdoutLines.join('\n');
+      let fullLog = '';
+      try { fullLog = await Deno.readTextFile(logPath); } catch { /* ignore */ }
+      const { reason, httpStatus, detail } = summarizeAria2cError({
+        stderr: res.stderrText,
+        stdout: res.stdoutText,
+        log: fullLog,
+        exitCode: res.code,
+      });
+      const logTail = tailText(fullLog || res.stderrText || res.stdoutText, 6000);
+      activeLogPath = null;
       writeMessage({
         status: 'error',
-        code: status.code,
-        message: lastErrorLine(stderrText, stdoutText) || `aria2c exited with code ${status.code}`,
         tier: 'aria2c',
+        code: res.code,
+        reason,
+        httpStatus,
+        message: detail || `aria2c exited with code ${res.code}`,
+        logPath,
+        logTail,
       });
     }
   } finally {
     if (cancelled && cancelDone) await cancelDone;
     else await cleanupTempDir(tempDir);
     tempDir = null;
+  }
+}
+
+async function fetchTrackFallback({ url, outPath, referer, userAgent, cookie, onPercent }) {
+  const ac = new AbortController();
+  activeFetchAc = ac;
+  try {
+    const headers = {};
+    if (referer) headers.Referer = referer;
+    if (userAgent) headers['User-Agent'] = userAgent;
+    if (cookie) headers.Cookie = cookie;
+    const res = await fetch(url, { headers, signal: ac.signal });
+    if (!res.ok) {
+      return { ok: false, code: 1, httpStatus: res.status, stderrText: `HTTP/${res.status} ${res.statusText}`, stdoutText: '', outPath };
+    }
+    const total = Number(res.headers.get('content-length')) || 0;
+    const file = await Deno.open(outPath, { write: true, create: true, truncate: true });
+    let got = 0;
+    let lastProgAt = 0;
+    try {
+      const reader = res.body?.getReader();
+      if (!reader) return { ok: false, code: 1, stderrText: 'Empty response body', stdoutText: '', outPath };
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) {
+          let written = 0;
+          while (written < value.byteLength) written += await file.write(value.subarray(written));
+          got += value.byteLength;
+          if (total > 0) {
+            const now = Date.now();
+            if (now - lastProgAt >= 300) {
+              lastProgAt = now;
+              onPercent?.({ pct: Math.min(100, Math.round((got / total) * 100)), speed: '', eta: '' });
+            }
+          }
+        }
+      }
+    } finally {
+      file.close();
+    }
+    return { ok: await isNonEmptyFile(outPath), code: 0, stderrText: '', stdoutText: '', outPath };
+  } catch (err) {
+    return { ok: false, code: 1, stderrText: String(err?.message || err), stdoutText: '', outPath };
+  } finally {
+    if (activeFetchAc === ac) activeFetchAc = null;
+  }
+}
+
+async function handleMeta(msg, env) {
+  const rawMode = msg?.mode;
+  const mode = rawMode === 'video' || rawMode === 'audio' ? rawMode : 'av';
+  const validUrlOrEmpty = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u) ? u : '');
+  const videoUrl = validUrlOrEmpty(msg?.videoUrl);
+  const audioUrl = validUrlOrEmpty(msg?.audioUrl);
+  const muxedUrl = validUrlOrEmpty(msg?.muxedUrl);
+
+  const hasReq =
+    mode === 'video' ? !!(videoUrl || muxedUrl)
+    : mode === 'audio' ? !!(audioUrl || muxedUrl)
+    : !!(muxedUrl || videoUrl || audioUrl);
+  if (!hasReq) {
+    writeMessage({ status: 'error', tier: 'meta', message: 'No valid media track URL provided' });
+    return;
+  }
+
+  const baseName = sanitizeAriaFilename(msg?.filename || 'meta-video.mp4');
+  const stem = baseName.replace(/\.[a-z0-9]{1,8}$/i, '').trim() || 'meta-video';
+  const outFilename =
+    mode === 'video' ? `${stem} [video].mp4`
+    : mode === 'audio' ? `${stem} [audio].m4a`
+    : `${stem}.mp4`;
+  const finalPath = `${downloadsDir}\\${outFilename}`;
+
+  const validReferer = typeof msg?.referer === 'string' && /^https?:\/\//i.test(msg.referer) ? cleanHeaderVal(msg.referer) : null;
+  const validUa = cleanHeaderVal(msg?.userAgent);
+  const validCookie = cleanHeaderVal(msg?.cookie);
+
+  watchDisconnect();
+  writeMessage({ status: 'started', tier: 'meta' });
+
+  if (await isNonEmptyFile(finalPath)) {
+    writeMessage({ status: 'completed', filename: outFilename, alreadyExists: true, tier: 'meta' });
+    return;
+  }
+
+  const [aria2Bin, ffmpegBin] = await Promise.all([
+    resolveBinary('aria2c.exe', 'aria2c', env),
+    resolveBinary('ffmpeg.exe', 'ffmpeg', env, '-version'),
+  ]);
+
+  const needsSeparateMux = mode === 'av' && !!videoUrl && !!audioUrl;
+  if (needsSeparateMux && !ffmpegBin) {
+    writeMessage({
+      status: 'error',
+      tier: 'meta',
+      reason: 'ffmpeg-missing',
+      message: 'ffmpeg not found',
+    });
+    return;
+  }
+
+  tempDir = await Deno.makeTempDir({ prefix: 'streamgrab-meta-' });
+  const logPath = await createLogPath('meta');
+  activeLogPath = logPath;
+
+  const downloadTrack = async (url, outName, weightStart, weightSpan) => {
+    const onPercent = ({ pct, speed, eta }) => {
+      const scaled = Math.min(100, Math.max(0, Math.round(weightStart + (pct / 100) * weightSpan)));
+      writeMessage({ status: 'progress', percent: `${scaled}%`, speed, eta, tier: aria2Bin ? 'aria2c' : 'meta' });
+    };
+    if (aria2Bin) {
+      return await runAria2cTrack({
+        bin: aria2Bin,
+        url,
+        dir: tempDir,
+        outName,
+        referer: validReferer,
+        userAgent: validUa,
+        cookie: validCookie,
+        logPath,
+        env,
+        onPercent,
+      });
+    }
+    return await fetchTrackFallback({
+      url,
+      outPath: `${tempDir}\\${outName}`,
+      referer: validReferer,
+      userAgent: validUa,
+      cookie: validCookie,
+      onPercent,
+    });
+  };
+
+  const failTrack = async (res) => {
+    let fullLog = '';
+    try { fullLog = await Deno.readTextFile(logPath); } catch { /* ignore */ }
+    const summary = summarizeAria2cError({
+      stderr: res.stderrText,
+      stdout: res.stdoutText,
+      log: fullLog,
+      exitCode: res.code,
+    });
+    const httpStatus = res.httpStatus ?? summary.httpStatus;
+    const reason = httpStatus === 416 ? 'range' : (httpStatus ? 'http' : summary.reason);
+    const logTail = tailText(fullLog || res.stderrText || res.stdoutText, 6000);
+    activeLogPath = null;
+    writeMessage({
+      status: 'error',
+      tier: 'meta',
+      code: res.code,
+      reason,
+      httpStatus,
+      message: summary.detail || `Download failed with code ${res.code}`,
+      logPath,
+      logTail,
+    });
+  };
+
+  try {
+    let videoPath = null;
+    let audioPath = null;
+    let muxedPath = null;
+
+    if (needsSeparateMux) {
+      const vr = await downloadTrack(videoUrl, 'track_video.mp4', 0, 80);
+      if (cancelled) { await cancelDone; return; }
+      if (!vr.ok) { await failTrack(vr); return; }
+      videoPath = vr.outPath;
+
+      const ar = await downloadTrack(audioUrl, 'track_audio.m4a', 80, 20);
+      if (cancelled) { await cancelDone; return; }
+      if (!ar.ok) { await failTrack(ar); return; }
+      audioPath = ar.outPath;
+    } else if (mode === 'video') {
+      const src = videoUrl || muxedUrl;
+      const vr = await downloadTrack(src, 'track_video.mp4', 0, 100);
+      if (cancelled) { await cancelDone; return; }
+      if (!vr.ok) { await failTrack(vr); return; }
+      if (videoUrl) videoPath = vr.outPath;
+      else muxedPath = vr.outPath;
+    } else if (mode === 'audio') {
+      const src = audioUrl || muxedUrl;
+      const ar = await downloadTrack(src, 'track_audio.m4a', 0, 100);
+      if (cancelled) { await cancelDone; return; }
+      if (!ar.ok) { await failTrack(ar); return; }
+      if (audioUrl) audioPath = ar.outPath;
+      else muxedPath = ar.outPath;
+    } else {
+      const src = muxedUrl || videoUrl || audioUrl;
+      const mr = await downloadTrack(src, 'track_muxed.mp4', 0, 100);
+      if (cancelled) { await cancelDone; return; }
+      if (!mr.ok) { await failTrack(mr); return; }
+      if (muxedUrl) muxedPath = mr.outPath;
+      else if (videoUrl) videoPath = mr.outPath;
+      else audioPath = mr.outPath;
+    }
+
+    const tempOut = `${tempDir}\\output_${outFilename}`;
+    const shouldFfmpeg = !!ffmpegBin && (needsSeparateMux || (mode === 'video' && !!muxedPath) || (mode === 'audio' && !!muxedPath));
+    let finalTempPath = tempOut;
+
+    if (shouldFfmpeg) {
+      writeMessage({ status: 'merging', tier: 'meta' });
+      const ffArgs = buildMetaFfmpegArgs(mode, { video: videoPath, audio: audioPath, muxed: muxedPath }, tempOut);
+      const ffChild = new Deno.Command(ffmpegBin, {
+        args: ffArgs,
+        cwd: projectRoot,
+        env,
+        clearEnv: true,
+        stdin: 'null',
+        stdout: 'null',
+        stderr: 'piped',
+      }).spawn();
+      activeChild = ffChild;
+      const [ffErr, ffStatus] = await Promise.all([
+        new Response(ffChild.stderr).text(),
+        ffChild.status,
+      ]);
+      activeChild = null;
+      if (cancelled) { await cancelDone; return; }
+      if (ffStatus.code !== 0 || !(await isNonEmptyFile(tempOut))) {
+        await Deno.writeTextFile(logPath, `\n[ffmpeg]\n${ffErr}\n`, { append: true }).catch(() => {});
+        activeLogPath = null;
+        writeMessage({
+          status: 'error',
+          tier: 'meta',
+          reason: 'mux-failed',
+          message: lastErrorLine(ffErr, '') || `ffmpeg exited with code ${ffStatus.code}`,
+          logPath,
+          logTail: await readLogTail(logPath),
+        });
+        return;
+      }
+    } else {
+      finalTempPath = videoPath || muxedPath || audioPath;
+    }
+
+    await moveFile(finalTempPath, finalPath);
+    await removeFileSafe(logPath);
+    activeLogPath = null;
+    writeMessage({ status: 'completed', filename: outFilename, alreadyExists: false, tier: 'meta' });
+  } finally {
+    if (cancelled && cancelDone) await cancelDone;
+    else await cleanupTempDir(tempDir);
+    tempDir = null;
+  }
+}
+
+async function handleRevealLog(msg) {
+  const path = msg?.path;
+  if (
+    typeof path !== 'string' ||
+    !/\.log$/i.test(path) ||
+    !isPathInside(path, logsDir) ||
+    !(await isNonEmptyFile(path))
+  ) {
+    writeMessage({ status: 'error', message: 'Invalid log path' });
+    return;
+  }
+  try {
+    new Deno.Command('explorer.exe', {
+      args: [`/select,${path}`],
+      stdin: 'null',
+      stdout: 'null',
+      stderr: 'null',
+    }).spawn();
+    writeMessage({ status: 'ok' });
+  } catch (err) {
+    writeMessage({ status: 'error', message: String(err?.message || err) });
   }
 }
 
@@ -554,13 +914,18 @@ try {
   const action = msg?.action || 'ytdlp';
 
   if (action === 'probe') {
-    const [aria2cBin, ytdlpBin] = await Promise.all([
+    const [aria2cBin, ytdlpBin, ffmpegBin] = await Promise.all([
       resolveBinary('aria2c.exe', 'aria2c', env),
       resolveBinary('yt-dlp.exe', 'yt-dlp', env),
+      resolveBinary('ffmpeg.exe', 'ffmpeg', env, '-version'),
     ]);
-    writeMessage({ status: 'capabilities', aria2c: !!aria2cBin, ytdlp: !!ytdlpBin });
+    writeMessage({ status: 'capabilities', aria2c: !!aria2cBin, ytdlp: !!ytdlpBin, ffmpeg: !!ffmpegBin });
   } else if (action === 'aria2c') {
     await handleAria2c(msg, env);
+  } else if (action === 'meta') {
+    await handleMeta(msg, env);
+  } else if (action === 'reveal-log') {
+    await handleRevealLog(msg);
   } else {
     await handleYtdlp(msg, env);
   }

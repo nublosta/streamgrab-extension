@@ -7,15 +7,22 @@ function fileUrlToPath(url) {
 const extDir = fileUrlToPath(new URL('..', import.meta.url));
 const nativeHostDir = `${extDir}\\native-host`;
 const localFfmpeg = `${extDir}\\ffmpeg.exe`;
+const localFfprobe = `${extDir}\\ffprobe.exe`;
 let ffmpegBin = 'ffmpeg';
+let ffprobeBin = 'ffprobe';
 try {
   if ((await Deno.stat(localFfmpeg)).isFile) ffmpegBin = localFfmpeg;
 } catch { /* fallback to ffmpeg on PATH */ }
+try {
+  if ((await Deno.stat(localFfprobe)).isFile) ffprobeBin = localFfprobe;
+} catch { /* fallback to ffprobe on PATH */ }
 
 const tmpRoot = await Deno.makeTempDir({ prefix: 'sg_test_' });
 const tmpProfile = `${tmpRoot}\\profile`;
+const tmpLocalAppData = `${tmpRoot}\\localappdata`;
 const tmpTemp = `${tmpRoot}\\temp`;
 await Deno.mkdir(`${tmpProfile}\\Downloads`, { recursive: true });
+await Deno.mkdir(tmpLocalAppData, { recursive: true });
 await Deno.mkdir(tmpTemp, { recursive: true });
 
 const tinyMp4Path = `${tmpRoot}\\tiny.mp4`;
@@ -25,6 +32,21 @@ const ff = await new Deno.Command(ffmpegBin, {
 }).output();
 if (ff.code !== 0) throw new Error('ffmpeg failed to generate tiny.mp4');
 const tinyMp4 = await Deno.readFile(tinyMp4Path);
+
+const metaVidPath = `${tmpRoot}\\meta_v.mp4`;
+const metaAudPath = `${tmpRoot}\\meta_a.m4a`;
+const ffv = await new Deno.Command(ffmpegBin, {
+  args: ['-y', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=0.5', '-t', '0.5', '-an', '-c:v', 'libx264', metaVidPath],
+  stdin: 'null', stdout: 'null', stderr: 'null',
+}).output();
+if (ffv.code !== 0) throw new Error('ffmpeg failed to generate meta_v.mp4');
+const ffa = await new Deno.Command(ffmpegBin, {
+  args: ['-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', '0.5', '-vn', '-c:a', 'aac', metaAudPath],
+  stdin: 'null', stdout: 'null', stderr: 'null',
+}).output();
+if (ffa.code !== 0) throw new Error('ffmpeg failed to generate meta_a.m4a');
+const metaVid = await Deno.readFile(metaVidPath);
+const metaAud = await Deno.readFile(metaAudPath);
 
 function frame(obj) {
   const p = new TextEncoder().encode(JSON.stringify(obj));
@@ -37,7 +59,7 @@ function frame(obj) {
 async function runHost(msg, { cancelAfterFirstProgress = false } = {}) {
   const child = new Deno.Command('cmd.exe', {
     args: ['/c', `${nativeHostDir}\\host.bat`],
-    env: { ...Deno.env.toObject(), USERPROFILE: tmpProfile, TEMP: tmpTemp, TMP: tmpTemp },
+    env: { ...Deno.env.toObject(), USERPROFILE: tmpProfile, LOCALAPPDATA: tmpLocalAppData, TEMP: tmpTemp, TMP: tmpTemp },
     stdin: 'piped', stdout: 'piped', stderr: 'piped',
   }).spawn();
   const w = child.stdin.getWriter();
@@ -88,6 +110,15 @@ const srv = Deno.serve({ hostname: '127.0.0.1', port: 0, signal: ac.signal, onLi
   const path = new URL(req.url).pathname;
   if (path === '/tiny.mp4') {
     return new Response(tinyMp4, { headers: { 'content-type': 'video/mp4', 'content-length': String(tinyMp4.length) } });
+  }
+  if (path === '/forbidden.mp4') {
+    return new Response('forbidden', { status: 403 });
+  }
+  if (path === '/meta/v/AQvid.mp4') {
+    return new Response(metaVid, { headers: { 'content-type': 'video/mp4', 'content-length': String(metaVid.length) } });
+  }
+  if (path === '/meta/a/AQaud.mp4') {
+    return new Response(metaAud, { headers: { 'content-type': 'audio/mp4', 'content-length': String(metaAud.length) } });
   }
   if (path === '/aria2.mp4') {
     const authOk = req.headers.get('referer') === 'https://ref.example/page' &&
@@ -181,6 +212,45 @@ try {
     filename: 'slow_aria.mp4',
   }, { cancelAfterFirstProgress: true });
 
+  // Readable aria2c 403 error + persistent log file + reveal-log rejection
+  const r403 = await runHost({
+    action: 'aria2c',
+    url: `http://127.0.0.1:${srv.addr.port}/forbidden.mp4`,
+    referer: '',
+    filename: 'denied.mp4',
+  });
+  const rRevealBad1 = await runHost({ action: 'reveal-log', path: `${tmpLocalAppData}\\StreamGrab\\logs\\..\\..\\win.ini` });
+  const rRevealBad2 = await runHost({ action: 'reveal-log', path: `${tmpLocalAppData}\\StreamGrab\\logs\\missing.log` });
+
+  // Meta separate video+audio muxing, duplicate check, and video-only
+  const metaVUrl = `http://127.0.0.1:${srv.addr.port}/meta/v/AQvid.mp4`;
+  const metaAUrl = `http://127.0.0.1:${srv.addr.port}/meta/a/AQaud.mp4`;
+  const rMetaAv = await runHost({
+    action: 'meta',
+    videoUrl: metaVUrl,
+    audioUrl: metaAUrl,
+    referer: 'https://www.threads.com/@user/post/1',
+    userAgent: 'StreamGrabTestUA',
+    filename: 'threads_clip.mp4',
+    mode: 'av',
+  });
+  const rMetaAvDup = await runHost({
+    action: 'meta',
+    videoUrl: metaVUrl,
+    audioUrl: metaAUrl,
+    referer: 'https://www.threads.com/@user/post/1',
+    filename: 'threads_clip.mp4',
+    mode: 'av',
+  });
+  const rMetaV = await runHost({
+    action: 'meta',
+    videoUrl: metaVUrl,
+    audioUrl: metaAUrl,
+    referer: 'https://www.threads.com/@user/post/1',
+    filename: 'threads_clip.mp4',
+    mode: 'video',
+  });
+
   const dlAfter = await listDir(`${tmpProfile}\\Downloads`);
   const tempAfter = await listDir(tmpTemp);
 
@@ -208,7 +278,7 @@ try {
     dlAfter.every((n) => !n.startsWith('slow') && !n.includes('.part') && !n.includes('.ytdl')) &&
     tempAfter.filter((n) => n.startsWith('streamgrab-')).length === 0;
   const okProbe = rProbe.code === 0 && rProbe.frames[0]?.status === 'capabilities' &&
-    rProbe.frames[0]?.aria2c === true && rProbe.frames[0]?.ytdlp === true;
+    rProbe.frames[0]?.aria2c === true && rProbe.frames[0]?.ytdlp === true && rProbe.frames[0]?.ffmpeg === true;
   const okAria = rAria.code === 0 && rAria.frames[0]?.status === 'started' &&
     rAria.frames.at(-1)?.status === 'completed' && rAria.frames.at(-1)?.alreadyExists === false &&
     rAria.frames.at(-1)?.filename === 'aria_clip_test.mp4' &&
@@ -218,8 +288,34 @@ try {
   const okAriaCancel = rAriaCancel.code === 0 && rAriaCancel.cancelMs != null && rAriaCancel.cancelMs < 4000 &&
     !rAriaCancel.frames.some((f) => f.status === 'completed') && !dlAfter.includes('slow_aria.mp4');
 
-  console.log(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc && okProbe && okAria && okAriaDup && okAriaCancel ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL');
-  if (!(ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc && okProbe && okAria && okAriaDup && okAriaCancel)) Deno.exit(1);
+  const f403 = r403.frames.at(-1);
+  let logExists = false;
+  try { logExists = !!(f403?.logPath && (await Deno.stat(f403.logPath)).isFile); } catch { /* ignore */ }
+  const ok403 = r403.code === 0 && f403?.status === 'error' && f403?.reason === 'http' &&
+    f403?.httpStatus === 403 && !/see the log file/i.test(f403?.message || '') &&
+    logExists && typeof f403?.logTail === 'string' && f403.logTail.length > 0;
+  const okRevealReject = rRevealBad1.frames.at(-1)?.status === 'error' && rRevealBad2.frames.at(-1)?.status === 'error';
+
+  const probeMeta = await new Deno.Command(ffprobeBin, {
+    args: ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', `${tmpProfile}\\Downloads\\threads_clip.mp4`],
+    stdin: 'null', stdout: 'piped', stderr: 'null',
+  }).output();
+  const metaStreams = new TextDecoder().decode(probeMeta.stdout);
+  const okMetaAv = rMetaAv.code === 0 && rMetaAv.frames.at(-1)?.status === 'completed' &&
+    rMetaAv.frames.at(-1)?.alreadyExists === false && rMetaAv.frames.at(-1)?.filename === 'threads_clip.mp4' &&
+    metaStreams.includes('video') && metaStreams.includes('audio');
+  const okMetaAvDup = rMetaAvDup.code === 0 && rMetaAvDup.frames.at(-1)?.status === 'completed' &&
+    rMetaAvDup.frames.at(-1)?.alreadyExists === true;
+  const okMetaV = rMetaV.code === 0 && rMetaV.frames.at(-1)?.status === 'completed' &&
+    rMetaV.frames.at(-1)?.filename === 'threads_clip [video].mp4' && dlAfter.includes('threads_clip [video].mp4');
+
+  const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc &&
+    okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV;
+  console.log(allOk ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL', {
+    ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okV, okc,
+    okProbe, okAria, okAriaDup, okAriaCancel, ok403, okRevealReject, okMetaAv, okMetaAvDup, okMetaV,
+  });
+  if (!allOk) Deno.exit(1);
 } finally {
   ac.abort();
   await Deno.remove(tmpRoot, { recursive: true }).catch(() => {});

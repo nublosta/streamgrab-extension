@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Wybierz plik i rozpocznij" },
   "transferMissingJob": { "message": "Nie znaleziono zadania lub wygasło." },
   "transferCloseBtn": { "message": "Zamknij" },
-  "transferFallbackBtn": { "message": "Użyj standardowego pobierania" }
+  "transferFallbackBtn": { "message": "Użyj standardowego pobierania" },
+  "errHttpDenied": {
+    "message": "Odmowa dostępu (HTTP $CODE$) — link lub pliki cookie mogły wygasnąć.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Nie znaleziono multimediów (HTTP $CODE$) — link mógł wygasnąć.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "Serwer zwrócił HTTP $CODE$.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "Serwer odrzucił żądania zakresów bajtów." },
+  "errTimeout": { "message": "Przekroczono limit czasu połączenia." },
+  "errNetwork": { "message": "Błąd połączenia sieciowego." },
+  "errDns": { "message": "Nie udało się rozpoznać hosta multimediów." },
+  "errDiskFull": { "message": "Za mało miejsca na dysku w folderze Pobrane." },
+  "errAria2cGeneric": { "message": "Pobieranie aria2c nie powiodło się." },
+  "errFfmpegNotFound": { "message": "Nie znaleziono ffmpeg. Umieść ffmpeg.exe w folderze StreamGrab lub PATH, aby połączyć wideo i audio." },
+  "errMuxFailed": { "message": "Nie udało się połączyć wideo i audio za pomocą ffmpeg." },
+  "btnShowLog": { "message": "Pokaż log" },
+  "btnCopyLog": { "message": "Kopiuj log" },
+  "btnCopiedLog": { "message": "Skopiowano log ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Wideo + Audio" },
+  "metaTracksVideo": { "message": "Tylko wideo" },
+  "metaTracksTooltip": { "message": "Ścieżki" }
 }

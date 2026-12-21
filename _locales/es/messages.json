@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Elegir ubicación e iniciar" },
   "transferMissingJob": { "message": "Tarea de transferencia no encontrada o expirada." },
   "transferCloseBtn": { "message": "Cerrar" },
-  "transferFallbackBtn": { "message": "Usar descarga estándar" }
+  "transferFallbackBtn": { "message": "Usar descarga estándar" },
+  "errHttpDenied": {
+    "message": "Acceso denegado (HTTP $CODE$) — el enlace o las cookies pueden haber expirado.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Medio no encontrado (HTTP $CODE$) — el enlace puede haber expirado.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "El servidor devolvió HTTP $CODE$.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "El servidor rechazó las solicitudes por rangos de bytes." },
+  "errTimeout": { "message": "Tiempo de espera de conexión agotado." },
+  "errNetwork": { "message": "Error de conexión de red." },
+  "errDns": { "message": "No se pudo resolver el host multimedia." },
+  "errDiskFull": { "message": "No hay suficiente espacio en disco en Descargas." },
+  "errAria2cGeneric": { "message": "Falló la descarga con aria2c." },
+  "errFfmpegNotFound": { "message": "ffmpeg no encontrado. Coloca ffmpeg.exe en la carpeta de StreamGrab o en PATH para unir video y audio." },
+  "errMuxFailed": { "message": "No se pudo unir video y audio con ffmpeg." },
+  "btnShowLog": { "message": "Ver registro" },
+  "btnCopyLog": { "message": "Copiar registro" },
+  "btnCopiedLog": { "message": "Registro copiado ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Video + Audio" },
+  "metaTracksVideo": { "message": "Solo video" },
+  "metaTracksTooltip": { "message": "Pistas" }
 }

@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Pilih Lokasi & Mulai" },
   "transferMissingJob": { "message": "Tugas transfer tidak ditemukan atau kedaluwarsa." },
   "transferCloseBtn": { "message": "Tutup" },
-  "transferFallbackBtn": { "message": "Gunakan Unduhan Standar" }
+  "transferFallbackBtn": { "message": "Gunakan Unduhan Standar" },
+  "errHttpDenied": {
+    "message": "Akses ditolak (HTTP $CODE$) — tautan atau cookie mungkin kedaluwarsa.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Media tidak ditemukan (HTTP $CODE$) — tautan mungkin kedaluwarsa.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "Server mengembalikan HTTP $CODE$.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "Server menolak permintaan rentang byte." },
+  "errTimeout": { "message": "Koneksi habis waktu." },
+  "errNetwork": { "message": "Koneksi jaringan gagal." },
+  "errDns": { "message": "Tidak dapat menemukan host media." },
+  "errDiskFull": { "message": "Ruang disk di Downloads tidak cukup." },
+  "errAria2cGeneric": { "message": "Unduhan aria2c gagal." },
+  "errFfmpegNotFound": { "message": "ffmpeg tidak ditemukan. Letakkan ffmpeg.exe di folder StreamGrab atau PATH untuk menggabungkan video dan audio." },
+  "errMuxFailed": { "message": "Gagal menggabungkan video dan audio dengan ffmpeg." },
+  "btnShowLog": { "message": "Tampilkan log" },
+  "btnCopyLog": { "message": "Salin log" },
+  "btnCopiedLog": { "message": "Log disalin ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Video + Audio" },
+  "metaTracksVideo": { "message": "Video saja" },
+  "metaTracksTooltip": { "message": "Trek" }
 }

@@ -103,5 +103,32 @@
   "transferChooseSaveBtn": { "message": "Choose Save Location & Start" },
   "transferMissingJob": { "message": "Transfer job not found or expired." },
   "transferCloseBtn": { "message": "Close" },
-  "transferFallbackBtn": { "message": "Use Standard Download" }
+  "transferFallbackBtn": { "message": "Use Standard Download" },
+  "errHttpDenied": {
+    "message": "Access denied (HTTP $CODE$) — link or cookies may have expired.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpNotFound": {
+    "message": "Media not found (HTTP $CODE$) — link may have expired.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errHttpStatus": {
+    "message": "Server returned HTTP $CODE$.",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "errRangeUnsupported": { "message": "Server rejected byte-range requests." },
+  "errTimeout": { "message": "Connection timed out." },
+  "errNetwork": { "message": "Network connection failed." },
+  "errDns": { "message": "Could not resolve media host." },
+  "errDiskFull": { "message": "Not enough disk space in Downloads." },
+  "errAria2cGeneric": { "message": "aria2c download failed." },
+  "errFfmpegNotFound": { "message": "ffmpeg not found. Place ffmpeg.exe in the StreamGrab folder or PATH to merge video and audio." },
+  "errMuxFailed": { "message": "Failed to merge video and audio with ffmpeg." },
+  "btnShowLog": { "message": "Show log" },
+  "btnCopyLog": { "message": "Copy log" },
+  "btnCopiedLog": { "message": "Copied log ✓" },
+  "badgeMetaStream": { "message": "Meta Video" },
+  "metaTracksAv": { "message": "Video + Audio" },
+  "metaTracksVideo": { "message": "Video only" },
+  "metaTracksTooltip": { "message": "Tracks" }
 }
