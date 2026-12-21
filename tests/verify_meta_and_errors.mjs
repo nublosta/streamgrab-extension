@@ -1,6 +1,7 @@
 import {
   buildMetaFfmpegArgs,
   isPathInside,
+  stripLeadingNotificationCount as stripHostBadge,
   stripToolNoise,
   summarizeAria2cError,
   tailText,
@@ -15,6 +16,7 @@ import {
   metaReferer,
   parseMetaEfg,
   sortStreams,
+  stripLeadingNotificationCount,
 } from '../stream-filters.js';
 
 let fails = 0;
@@ -148,6 +150,20 @@ const sortedKinds = sortStreams([
   { kind: 'vimeo-player', url: 'https://player.vimeo.com/video/1' },
 ]).map((s) => s.kind).join(',');
 ok(sortedKinds === 'vimeo-player,hls,dash,vimeo,meta,mp4,webm', 'sortStreams orders meta between vimeo and mp4');
+
+// 10. Leading notification counter stripping (shared + host-utils)
+for (const [label, fn] of [['stream-filters', stripLeadingNotificationCount], ['host-utils', stripHostBadge]]) {
+  ok(fn('(2) Title') === 'Title', `${label} strips (2) Title`);
+  ok(fn('(12) Title') === 'Title', `${label} strips (12) Title`);
+  ok(fn('(2) Зібрав кілька фрагментів') === 'Зібрав кілька фрагментів', `${label} strips unicode title badge`);
+  ok(fn('[3] Title') === 'Title', `${label} strips [3] Title`);
+  ok(fn('(99+) Title') === 'Title', `${label} strips (99+) Title`);
+  ok(fn('(1) [2] Title') === 'Title', `${label} strips stacked leading badges`);
+  ok(fn('(Demo) Title') === '(Demo) Title', `${label} keeps (Demo)`);
+  ok(fn('Part (2)') === 'Part (2)', `${label} keeps trailing Part (2)`);
+  ok(fn('My (2) Video') === 'My (2) Video', `${label} keeps inner (2)`);
+  ok(fn('(2)') === '(2)', `${label} preserves badge-only string`);
+}
 
 console.log(fails ? `${fails} FAILURES` : 'ALL META & ERRORS PASSED');
 Deno.exit(fails ? 1 : 0);

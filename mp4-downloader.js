@@ -1,4 +1,5 @@
 // Hybrid MP4/WebM downloader logic: range probing, chunk math, tier cascade decisions, and worker pool.
+import { stripLeadingNotificationCount } from './stream-filters.js';
 
 export const MP4_MODES = ['auto', 'browser', 'standard'];
 
@@ -12,7 +13,8 @@ export const normalizeMp4Mode = (mode) =>
  */
 export function sanitizeMp4Filename(name, ext = 'mp4') {
   const cleanExt = String(ext || 'mp4').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4';
-  const raw = String(name || 'video')
+  const normalized = stripLeadingNotificationCount(name || 'video');
+  const raw = normalized
     .replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_')
     .replace(/\s+/g, ' ')
     .trim();

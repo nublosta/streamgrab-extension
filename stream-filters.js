@@ -156,6 +156,17 @@ export function buildDedupeKey(url, kind) {
   return `${kind || ''}|${host}${path}${query ? '?' + query : ''}`;
 }
 
+/**
+ * Strip leading unread notification counters (e.g. "(2) Title", "(12) Title", "[3] Title", "(99+) Title").
+ * Leaves parentheses/numbers inside or at the end of titles untouched.
+ */
+export function stripLeadingNotificationCount(title) {
+  const raw = String(title ?? '').trim();
+  if (!raw) return '';
+  const stripped = raw.replace(/^(?:(?:\(\d+\+?\)|\[\d+\+?\])\s*)+/, '').trim();
+  return stripped || raw;
+}
+
 export function getStreamBadge(kind) {
   switch (kind) {
     case 'vimeo-player': return { label: t('badgeVimeoPlayer', undefined, 'Vimeo Player'), className: 'bg-emerald-500/15 text-emerald-300' };

@@ -155,6 +155,17 @@ export function isPathInside(child, parent) {
   return normChild.startsWith(`${normParent}\\`);
 }
 
+/**
+ * Strip leading unread notification counters (e.g. "(2) Title", "(12) Title", "[3] Title", "(99+) Title").
+ * Leaves parentheses/numbers inside or at the end of titles untouched.
+ */
+export function stripLeadingNotificationCount(title) {
+  const raw = String(title ?? '').trim();
+  if (!raw) return '';
+  const stripped = raw.replace(/^(?:(?:\(\d+\+?\)|\[\d+\+?\])\s*)+/, '').trim();
+  return stripped || raw;
+}
+
 /** Build ffmpeg arguments for muxing or extracting Meta/Threads media tracks. */
 export function buildMetaFfmpegArgs(mode, { video, audio, muxed } = {}, out) {
   if (mode === 'video') {

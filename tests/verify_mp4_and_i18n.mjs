@@ -80,6 +80,9 @@ ok(
 );
 
 ok(sanitizeMp4Filename('A:B/C*?"<>|  video.. ', 'mp4') === 'A_B_C_ video.mp4', 'sanitizeMp4Filename strips illegal chars');
+ok(sanitizeMp4Filename('(2) Title.mp4', 'mp4') === 'Title.mp4', 'sanitizeMp4Filename strips (2) prefix');
+ok(sanitizeMp4Filename('(12) Part (2)', 'mp4') === 'Part (2).mp4', 'sanitizeMp4Filename strips leading count only');
+ok(sanitizeMp4Filename('(Demo) Clip', 'mp4') === '(Demo) Clip.mp4', 'sanitizeMp4Filename keeps (Demo)');
 ok(sanitizeMp4Filename('x'.repeat(200) + '.mp4', 'mp4').length <= 84, 'sanitizeMp4Filename caps stem length');
 
 ok(parseRangeProbe({ status: 206, headers: { 'Content-Range': 'bytes 0-0/1234567' } }).totalBytes === 1234567, 'probe 206');

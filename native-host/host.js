@@ -3,6 +3,7 @@
 import {
   buildMetaFfmpegArgs,
   isPathInside,
+  stripLeadingNotificationCount,
   stripToolNoise,
   summarizeAria2cError,
   tailText,
@@ -162,7 +163,8 @@ function getQualityArgs(quality) {
 
 function sanitizeAriaFilename(name) {
   const base = String(name || 'video.mp4').split(/[\\/]/).pop() || 'video.mp4';
-  const clean = base.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim();
+  const normalized = stripLeadingNotificationCount(base);
+  const clean = normalized.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim();
   const m = /^(.+?)(\.[a-z0-9]{1,8})$/i.exec(clean);
   if (!m) return clean.replace(/[. ]+$/g, '').slice(0, 80) || 'video.mp4';
   const stem = m[1].replace(/[. ]+$/g, '').slice(0, 80).trim() || 'video';

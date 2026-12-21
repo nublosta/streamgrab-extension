@@ -12,6 +12,7 @@ import {
   mergeMetaTrack,
   metaReferer,
   normalizeQuality,
+  stripLeadingNotificationCount,
 } from './stream-filters.js';
 import { t } from './i18n.js';
 import {
@@ -56,7 +57,7 @@ function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
         }
         existing.dedupeKey = dedupeKey;
         if (extra.fileSize != null) existing.fileSize = extra.fileSize;
-        if (pageTitle) existing.pageTitle = pageTitle;
+        if (pageTitle) existing.pageTitle = stripLeadingNotificationCount(pageTitle);
         if (extra.tabUrl && !existing.tabUrl) existing.tabUrl = extra.tabUrl;
       } else {
         list.push({
@@ -70,7 +71,7 @@ function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
           headers,
           fileSize: extra.fileSize ?? null,
           detectedAt: Date.now(),
-          ...(pageTitle ? { pageTitle } : {}),
+          ...(pageTitle ? { pageTitle: stripLeadingNotificationCount(pageTitle) } : {}),
         });
       }
       await chrome.storage.session.set({ [streamsKey(tabId)]: list });
@@ -244,7 +245,8 @@ chrome.downloads.onChanged.addListener((delta) => {
   }
 });
 
-const sanitizeFilename = (name) => name.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120);
+const sanitizeFilename = (name) =>
+  stripLeadingNotificationCount(name).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120);
 
 const NATIVE_HOST = 'com.streamgrab.host';
 const nativeJobKey = (jobKey) => `native-job:${jobKey}`;
