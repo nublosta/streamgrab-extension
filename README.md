@@ -1,21 +1,28 @@
 # StreamGrab
 
-Lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS (`.m3u8`), MPEG-DASH (`.mpd`), embedded Vimeo (`player.vimeo.com/video/<id>`), and direct MP4/WebM streams.
+![Version](https://img.shields.io/badge/version-v2.1.0-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)
+![Manifest](https://img.shields.io/badge/manifest-V3-4285F4)
+![Runtime](https://img.shields.io/badge/native%20host-Deno-000000)
 
-## Key Features
+A lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS (`.m3u8`), MPEG-DASH (`.mpd`), embedded Vimeo (`player.vimeo.com/video/<id>`), and direct MP4/WebM streams.
 
-- **Adaptive stream detection & deduplication:** Filters out fragmented fMP4/TS chunks (`range=`, `/sep/`, `/parcel/`, `/segment`, `.m4s`, `.ts`, `Content-Range` fragments, and `< 2 MB` chunks) while prioritizing stream manifests and collapsing duplicate CDN tokens into a single card.
-- **3-Tier Hybrid Multi-Threaded MP4/WebM Downloader:**
-  1. **Tier 1 — Native Host (`aria2c`):** Multi-connection (`-x 8 -s 8 -k 1M`) downloads straight into `%USERPROFILE%\Downloads` with captured `Referer`, `User-Agent`, and domain cookies (`chrome.cookies`), `%TEMP%` isolation, and clean cancellation.
-  2. **Tier 2 — Browser Multi-Thread (`Range` + `showSaveFilePicker`):** Probes `Accept-Ranges: bytes` / `206 Partial Content` and downloads chunks concurrently (6 workers with retry & backoff) in a dedicated extension transfer window (`transfer.html`) so closing the toolbar popup never interrupts transfers, streaming bytes directly to disk at byte offsets without RAM bloat.
-  3. **Tier 3 — Standard Single-Thread (`chrome.downloads`):** Automatic fallback if the server does not support byte ranges or rate-limits parallel connections (`429` / `403`), or selectable manually in popup settings (`⚙`, persisted in `chrome.storage.local`).
-- **HLS manifest inspection:** Parses non-DRM HLS playlists for segment count, duration, container type (`TS` / `fMP4`), variant count, `LIVE` status, and DRM detection.
-- **One-click Native Messaging `yt-dlp` downloads:** Runs `yt-dlp` + `ffmpeg` locally to merge video and audio into `%USERPROFILE%\Downloads`, with live progress bar, speed, ETA, pre-download duplicate checks, and process-tree cancellation (`%TEMP%` cleanup).
-- **Quality preset selector:** Custom dark-theme dropdown (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames and Windows `MAX_PATH`-safe output templates (`%(title).80B [%(id).32B]`).
-- **Copy `yt-dlp` command:** Generates ready-to-run commands with `--referer`, `-N 8`, `-P "%USERPROFILE%\Downloads"`, and double-quoted flags compatible with both Windows `cmd.exe` and PowerShell.
-- **Automatic browser localization (`chrome.i18n`):** Ships `_locales/` translations for `en`, `uk`, `es`, `pt_BR`, `hi`, `id`, `tr`, `pl`, and `de`.
+<img src="docs/screenshots/Choice.png" alt="StreamGrab stream and quality selector" width="420"> <img src="docs/screenshots/Speed.png" alt="StreamGrab download progress and speed" width="420">
 
-## Architecture
+## Overview & Features
+
+- **Adaptive Stream Detection & Deduplication**: Filters out fragmented fMP4/TS chunks while prioritizing manifests and collapsing duplicate CDN tokens into a single card.
+- **3-Tier Hybrid MP4/WebM Downloader**: Automatically cascades from multi-connection native `aria2c` to multi-threaded browser `Range` streaming (`transfer.html`) and standard `chrome.downloads` fallback.
+- **HLS Manifest Inspection**: Parses non-DRM HLS playlists to show segment count, duration, container type (`TS` / `fMP4`), variant count, `LIVE` status, and DRM detection.
+- **One-Click Native `yt-dlp` Downloads**: Runs `yt-dlp` + `ffmpeg` locally to merge video and audio into `%USERPROFILE%\Downloads` with live progress, speed, ETA, duplicate checks, and clean cancellation.
+- **Quality Presets & Safe Paths**: Dark-theme preset selector (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames and Windows `MAX_PATH`-safe output templates.
+- **Copy `yt-dlp` Command**: Generates ready-to-run commands compatible with both Windows `cmd.exe` and PowerShell.
+- **9 Runtime Languages**: Ships `chrome.i18n` translations (`_locales/`) for English, Українська, Español, Português (BR), हिन्दी, Bahasa Indonesia, Türkçe, Polski, and Deutsch.
+
+<details>
+<summary>Under the hood / Technical details</summary>
+
+### Architecture
 
 ```text
 Popup UI (index.js)  ──▶  Transfer Window (transfer.html / transfer.js) [Tier 2 Range + FileSystem API]
@@ -27,8 +34,23 @@ Native Messaging Host (native-host/host.bat → Deno native-host/host.js)
   └─▶ aria2c (-x 8 -s 8 -k 1M)    → %USERPROFILE%\Downloads   [Tier 1 MP4 / WebM]
 ```
 
-## Prerequisites (Windows)
+### Technical Details
 
+- **Adaptive Stream Filtering**: Ignores fragmented chunks (`range=`, `/sep/`, `/parcel/`, `/segment`, `.m4s`, `.ts`, `Content-Range` fragments, and `< 2 MB` chunks) while prioritizing stream manifests and collapsing duplicate CDN tokens.
+- **3-Tier Hybrid Multi-Threaded MP4/WebM Downloader**:
+  1. **Tier 1 — Native Host (`aria2c`):** Multi-connection (`-x 8 -s 8 -k 1M`) downloads straight into `%USERPROFILE%\Downloads` with captured `Referer`, `User-Agent`, and domain cookies (`chrome.cookies`), `%TEMP%` isolation, and clean cancellation.
+  2. **Tier 2 — Browser Multi-Thread (`Range` + `showSaveFilePicker`):** Probes `Accept-Ranges: bytes` / `206 Partial Content` and downloads chunks concurrently (6 workers with retry & backoff) in a dedicated extension transfer window (`transfer.html`) so closing the toolbar popup never interrupts transfers, streaming bytes directly to disk at byte offsets without RAM bloat.
+  3. **Tier 3 — Standard Single-Thread (`chrome.downloads`):** Automatic fallback if the server does not support byte ranges or rate-limits parallel connections (`429` / `403`), or selectable manually in popup settings (`⚙`, persisted in `chrome.storage.local`).
+- **Native Messaging `yt-dlp` Engine**: Merges video and audio locally via `yt-dlp` + `ffmpeg`, reports live progress/speed/ETA, runs pre-download duplicate checks, and performs process-tree cancellation with `%TEMP%` cleanup.
+- **Quality Presets & Output Templates**: Custom dark-theme dropdown (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames and Windows `MAX_PATH`-safe output templates (`%(title).80B [%(id).32B]`).
+- **Copy `yt-dlp` Command**: Outputs `--referer`, `-N 8`, `-P "%USERPROFILE%\Downloads"`, and double-quoted flags compatible with both `cmd.exe` and PowerShell.
+- **Localization (`chrome.i18n`)**: `_locales/` translations for `en`, `uk`, `es`, `pt_BR`, `hi`, `id`, `tr`, `pl`, and `de`.
+
+</details>
+
+## Prerequisites
+
+- **Windows 10 / 11**
 - Chromium-based browser (**Google Chrome**, **Vivaldi**, or **Microsoft Edge**)
 - [**Deno**](https://deno.com/) (runs `native-host/host.js`)
 - [**yt-dlp**](https://github.com/yt-dlp/yt-dlp), [**ffmpeg**](https://ffmpeg.org/) (`ffmpeg.exe` & `ffprobe.exe`), and optionally [**aria2c**](https://aria2.github.io/) (`aria2c.exe` for Tier 1 multi-connection MP4 downloads) — either on your system `PATH` or placed in the repository root alongside `manifest.json`
@@ -41,13 +63,12 @@ winget install DenoLand.Deno yt-dlp.yt-dlp Gyan.FFmpeg aria2.aria2
 
 *(Restart your terminal and browser afterward so the updated `PATH` takes effect.)*
 
-## Installation (Windows)
+## Installation & Setup
 
 1. **Load the unpacked extension:**
    - Open `chrome://extensions` (or `vivaldi://extensions` / `edge://extensions`).
    - Enable **Developer mode**, click **Load unpacked**, and select this repository folder.
    - Copy the generated **Extension ID**.
-
 2. **Register the Native Messaging host:**
    - Run `native-host\install.bat` (or pass the ID directly):
      ```bat
@@ -59,11 +80,10 @@ winget install DenoLand.Deno yt-dlp.yt-dlp Gyan.FFmpeg aria2.aria2
      ```powershell
      reg add "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.streamgrab.host" /ve /t REG_SZ /d "$PWD\native-host\com.streamgrab.host.json" /f
      ```
-
 3. **Reload & use:**
    - Click the reload icon on StreamGrab in `chrome://extensions`, open a page with video playback, and click **Download** in the popup.
 
-### Keeping `yt-dlp` Up to Date
+## Keeping `yt-dlp` Up to Date
 
 Video platforms frequently change their stream formats. If downloads suddenly start failing, update `yt-dlp` first:
 
@@ -75,7 +95,10 @@ winget upgrade yt-dlp.yt-dlp
 yt-dlp -U
 ```
 
-## Project Structure
+<details>
+<summary>Project Structure & Verification</summary>
+
+### Project Structure
 
 ```text
 .
@@ -101,7 +124,7 @@ yt-dlp -U
     └── verify_native_host.mjs # End-to-end host tests (probe, aria2c, yt-dlp presets, long URLs, cancel)
 ```
 
-## Verification
+### Verification
 
 Type-check all JavaScript modules and run the verification suite with Deno:
 
@@ -111,3 +134,5 @@ deno run --allow-read tests/verify_streamgrab.mjs
 deno run --allow-read --allow-net tests/verify_mp4_and_i18n.mjs
 deno run --allow-run --allow-read --allow-write --allow-env --allow-net tests/verify_native_host.mjs
 ```
+
+</details>
