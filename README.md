@@ -7,7 +7,10 @@
 
 A lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS (`.m3u8`), MPEG-DASH (`.mpd`), embedded Vimeo (`player.vimeo.com/video/<id>`), and direct MP4/WebM streams.
 
-<img src="docs/screenshots/Choice.png" alt="StreamGrab stream and quality selector" width="420"> <img src="docs/screenshots/Speed.png" alt="StreamGrab download progress and speed" width="420">
+<p align="center">
+  <img src="docs/screenshots/Choice.png" alt="StreamGrab stream and quality selector" width="48%">
+  <img src="docs/screenshots/Speed.png" alt="StreamGrab download progress and speed" width="48%">
+</p>
 
 ## Overview & Features
 
