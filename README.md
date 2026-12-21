@@ -1,6 +1,6 @@
 # StreamGrab
 
-![Version](https://img.shields.io/badge/version-v2.1.0-blue)
+![Version](https://img.shields.io/badge/version-v2.2.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)
 ![Manifest](https://img.shields.io/badge/manifest-V3-4285F4)
 ![Runtime](https://img.shields.io/badge/native%20host-Deno-000000)
@@ -20,7 +20,7 @@ A lightweight, local-first Manifest V3 browser extension and Windows Native Mess
 - **3-Tier Hybrid MP4/WebM Downloader**: Automatically cascades from multi-connection native `aria2c` to multi-threaded browser `Range` streaming (`transfer.html`) and standard `chrome.downloads` fallback.
 - **HLS Manifest Inspection**: Parses non-DRM HLS playlists to show segment count, duration, container type (`TS` / `fMP4`), variant count, `LIVE` status, and DRM detection.
 - **One-Click Native `yt-dlp` Downloads**: Runs `yt-dlp` + `ffmpeg` locally to merge video and audio into `%USERPROFILE%\Downloads` with live progress, speed, ETA, duplicate checks, and clean cancellation.
-- **Quality Presets & Safe Paths**: Dark-theme preset selector (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames and Windows `MAX_PATH`-safe output templates.
+- **Quality Presets & Clean Filenames**: Dark-theme preset selector (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames, automatic stripping of leading unread notification counts (e.g., `(2) `, `[3] `), and Windows `MAX_PATH`-safe output templates.
 - **Copy `yt-dlp` Command**: Generates ready-to-run commands compatible with both Windows `cmd.exe` and PowerShell.
 - **9 Runtime Languages**: Ships `chrome.i18n` translations (`_locales/`) for English, Українська, Español, Português (BR), हिन्दी, Bahasa Indonesia, Türkçe, Polski, and Deutsch.
 
@@ -47,7 +47,7 @@ Native Messaging Host (native-host/host.bat → Deno native-host/host.js)
   2. **Tier 2 — Browser Multi-Thread (`Range` + `showSaveFilePicker`):** Probes `Accept-Ranges: bytes` / `206 Partial Content` and downloads chunks concurrently (6 workers with retry & backoff) in a dedicated extension transfer window (`transfer.html`) so closing the toolbar popup never interrupts transfers, streaming bytes directly to disk at byte offsets without RAM bloat.
   3. **Tier 3 — Standard Single-Thread (`chrome.downloads`):** Automatic fallback if the server does not support byte ranges or rate-limits parallel connections (`429` / `403`), or selectable manually in popup settings (`⚙`, persisted in `chrome.storage.local`).
 - **Native Messaging `yt-dlp` Engine**: Merges video and audio locally via `yt-dlp` + `ffmpeg`, reports live progress/speed/ETA, runs pre-download duplicate checks, and performs process-tree cancellation with `%TEMP%` cleanup.
-- **Quality Presets & Output Templates**: Custom dark-theme dropdown (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames and Windows `MAX_PATH`-safe output templates (`%(title).80B [%(id).32B]`).
+- **Quality Presets & Output Templates**: Custom dark-theme dropdown (`Best`, `1080p`, `720p`, `480p`, `Audio only` `.m4a`) with quality-tagged filenames, leading notification-badge stripping (`stripLeadingNotificationCount`), and Windows `MAX_PATH`-safe output templates (`%(title).80B [%(id).32B]`).
 - **Copy `yt-dlp` Command**: Outputs `--referer`, `-N 8`, `-P "%USERPROFILE%\Downloads"`, and double-quoted flags compatible with both `cmd.exe` and PowerShell.
 - **Localization (`chrome.i18n`)**: `_locales/` translations for `en`, `uk`, `es`, `pt_BR`, `hi`, `id`, `tr`, `pl`, and `de`.
 
