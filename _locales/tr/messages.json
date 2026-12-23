@@ -134,5 +134,17 @@
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "Bu blob: video MediaSource (MSE) kullanıyor ve fetch ile doğrudan okunamıyor. Ağ akışını yakalamak için videoyu oynatın veya yenileyin." },
   "errBlobUnavailable": { "message": "Bu blob: video sekmeden okunamadı (iptal edilmiş veya kaldırılmış olabilir)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" }
+  "badgeTikTokVideo": { "message": "TikTok Video" },
+  "depsHeading": { "message": "Bağımlılıklar" },
+  "depsRefreshTooltip": { "message": "Bağımlılık durumunu yenile" },
+  "depsChecking": { "message": "Denetleniyor…" },
+  "depsMissing": { "message": "Eksik" },
+  "depsBtnInstall": { "message": "Kur" },
+  "depsBtnUpdate": { "message": "Güncelle" },
+  "depsInstalling": { "message": "Kuruluyor…" },
+  "depsUpdating": { "message": "Güncelleniyor…" },
+  "depsInstalled": { "message": "Kuruldu" },
+  "depsUpdated": { "message": "Güncellendi" },
+  "depsUpToDate": { "message": "Güncel" },
+  "depsWingetMissing": { "message": "winget kullanılamıyor. Microsoft Store'dan App Installer yükleyin." }
 }

@@ -134,5 +134,17 @@
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "Video blob: ini menggunakan MediaSource (MSE) dan tidak dapat dibaca langsung melalui fetch. Putar atau muat ulang video untuk menangkap aliran jaringan." },
   "errBlobUnavailable": { "message": "Tidak dapat membaca video blob: ini dari tab (mungkin telah dicabut atau dilepas)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" }
+  "badgeTikTokVideo": { "message": "TikTok Video" },
+  "depsHeading": { "message": "Dependensi" },
+  "depsRefreshTooltip": { "message": "Segarkan status dependensi" },
+  "depsChecking": { "message": "Memeriksa…" },
+  "depsMissing": { "message": "Tidak ada" },
+  "depsBtnInstall": { "message": "Instal" },
+  "depsBtnUpdate": { "message": "Perbarui" },
+  "depsInstalling": { "message": "Menginstal…" },
+  "depsUpdating": { "message": "Memperbarui…" },
+  "depsInstalled": { "message": "Terinstal" },
+  "depsUpdated": { "message": "Diperbarui" },
+  "depsUpToDate": { "message": "Sudah terbaru" },
+  "depsWingetMissing": { "message": "winget tidak tersedia. Instal App Installer dari Microsoft Store." }
 }

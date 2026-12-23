@@ -134,5 +134,17 @@
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "Це blob: відео використовує MediaSource (MSE) і не може бути завантажене напряму через fetch. Відтворіть або перезавантажте відео, щоб перехопити мережевий потік." },
   "errBlobUnavailable": { "message": "Не вдалося прочитати це blob: відео з вкладки (можливо, воно було відкликане або вивантажене)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" }
+  "badgeTikTokVideo": { "message": "TikTok Video" },
+  "depsHeading": { "message": "Залежності" },
+  "depsRefreshTooltip": { "message": "Оновити статус залежностей" },
+  "depsChecking": { "message": "Перевірка…" },
+  "depsMissing": { "message": "Відсутній" },
+  "depsBtnInstall": { "message": "Встановити" },
+  "depsBtnUpdate": { "message": "Оновити" },
+  "depsInstalling": { "message": "Встановлення…" },
+  "depsUpdating": { "message": "Оновлення…" },
+  "depsInstalled": { "message": "Встановлено" },
+  "depsUpdated": { "message": "Оновлено" },
+  "depsUpToDate": { "message": "Актуально" },
+  "depsWingetMissing": { "message": "winget недоступний. Встановіть App Installer з Microsoft Store." }
 }

@@ -255,6 +255,11 @@ try {
     mode: 'video',
   });
 
+  // SG-5 Dependency Manager check + whitelist injection rejection
+  const rDepsCheck = await runHost({ action: 'deps-check' });
+  const rDepsReject = await runHost({ action: 'deps-manage', dep: 'aria2c & calc.exe', op: 'install' });
+  const rDepsReject2 = await runHost({ action: 'deps-manage', dep: 'yt-dlp', op: 'shell' });
+
   const dlAfter = await listDir(`${tmpProfile}\\Downloads`);
   const tempAfter = await listDir(tmpTemp);
 
@@ -318,11 +323,23 @@ try {
   const okMetaV = rMetaV.code === 0 && rMetaV.frames.at(-1)?.status === 'completed' &&
     rMetaV.frames.at(-1)?.filename === 'threads_clip [video].mp4' && dlAfter.includes('threads_clip [video].mp4');
 
+  const dFrame = rDepsCheck.frames[0];
+  const okDepsCheck = rDepsCheck.code === 0 && dFrame?.status === 'deps' &&
+    dFrame?.deps?.aria2c?.installed === true && !!dFrame?.deps?.aria2c?.version &&
+    dFrame?.deps?.['yt-dlp']?.installed === true && !!dFrame?.deps?.['yt-dlp']?.version &&
+    dFrame?.deps?.ffmpeg?.installed === true && !!dFrame?.deps?.ffmpeg?.version &&
+    'package_id' in dFrame.deps.ffmpeg &&
+    (dFrame.deps.ffmpeg.package_id === null || ['yt-dlp.FFmpeg', 'Gyan.FFmpeg'].includes(dFrame.deps.ffmpeg.package_id));
+  const okDepsReject = rDepsReject.frames.at(-1)?.status === 'error' && rDepsReject.frames.at(-1)?.reason === 'invalid-dep' &&
+    rDepsReject2.frames.at(-1)?.status === 'error' && rDepsReject2.frames.at(-1)?.reason === 'invalid-dep';
+
   const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okCyr && okV && okc &&
-    okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV;
+    okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV &&
+    okDepsCheck && okDepsReject;
   console.log(allOk ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL', {
     ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okCyr, okV, okc,
     okProbe, okAria, okAriaDup, okAriaCancel, ok403, okRevealReject, okMetaAv, okMetaAvDup, okMetaV,
+    okDepsCheck, okDepsReject,
   });
   if (!allOk) Deno.exit(1);
 } finally {

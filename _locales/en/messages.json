@@ -134,5 +134,17 @@
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "This blob: video uses MediaSource (MSE) and cannot be read directly via fetch. Play or reload the video to capture its network stream instead." },
   "errBlobUnavailable": { "message": "Could not read this blob: video from the tab (it may have been revoked or unloaded)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" }
+  "badgeTikTokVideo": { "message": "TikTok Video" },
+  "depsHeading": { "message": "Dependencies" },
+  "depsRefreshTooltip": { "message": "Refresh dependency status" },
+  "depsChecking": { "message": "Checking…" },
+  "depsMissing": { "message": "Missing" },
+  "depsBtnInstall": { "message": "Install" },
+  "depsBtnUpdate": { "message": "Update" },
+  "depsInstalling": { "message": "Installing…" },
+  "depsUpdating": { "message": "Updating…" },
+  "depsInstalled": { "message": "Installed" },
+  "depsUpdated": { "message": "Updated" },
+  "depsUpToDate": { "message": "Up to date" },
+  "depsWingetMissing": { "message": "winget is unavailable. Install App Installer from Microsoft Store." }
 }

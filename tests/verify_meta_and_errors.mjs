@@ -1,6 +1,12 @@
 import {
+  buildDepCommandSpec,
   buildMetaFfmpegArgs,
+  DEP_PACKAGES,
+  detectFfmpegPackageIdFromText,
+  FFMPEG_WINGET_IDS,
   isPathInside,
+  isUpToDateOutput,
+  parseDepVersion,
   stripLeadingNotificationCount as stripHostBadge,
   stripToolNoise,
   summarizeAria2cError,
@@ -164,6 +170,47 @@ for (const [label, fn] of [['stream-filters', stripLeadingNotificationCount], ['
   ok(fn('My (2) Video') === 'My (2) Video', `${label} keeps inner (2)`);
   ok(fn('(2)') === '(2)', `${label} preserves badge-only string`);
 }
+
+// 11. SG-5 Dependency Manager whitelist & version parsing
+ok(FFMPEG_WINGET_IDS.join(',') === 'yt-dlp.FFmpeg,Gyan.FFmpeg', 'ffmpeg winget whitelist');
+ok(DEP_PACKAGES['yt-dlp'].id === 'yt-dlp.yt-dlp' && DEP_PACKAGES.aria2c.id === 'aria2.aria2' && DEP_PACKAGES.ffmpeg.id === 'yt-dlp.FFmpeg', 'pinned package IDs');
+ok(detectFfmpegPackageIdFromText('C:\\Users\\Demo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg.exe') === 'yt-dlp.FFmpeg', 'detect yt-dlp.FFmpeg from path');
+ok(detectFfmpegPackageIdFromText('C:\\Users\\Demo\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\bin\\ffmpeg.exe') === 'Gyan.FFmpeg', 'detect Gyan.FFmpeg from path');
+ok(detectFfmpegPackageIdFromText('FFmpeg (yt-dlp build) yt-dlp.FFmpeg 1.0 winget') === 'yt-dlp.FFmpeg', 'detect yt-dlp.FFmpeg from winget list');
+ok(detectFfmpegPackageIdFromText('C:\\tools\\ffmpeg.exe') === null, 'detect null for non-winget ffmpeg path');
+
+ok(parseDepVersion('aria2c', 'aria2 version 1.37.0\nCopyright...') === '1.37.0', 'parseDepVersion aria2c');
+ok(parseDepVersion('yt-dlp', '2025.03.31\r\n') === '2025.03.31', 'parseDepVersion yt-dlp');
+ok(parseDepVersion('ffmpeg', 'ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright') === '7.1', 'parseDepVersion ffmpeg');
+
+const ytUpd = buildDepCommandSpec('yt-dlp', 'update', { ytdlpBin: 'C:\\tools\\yt-dlp.exe' });
+ok(ytUpd && ytUpd.bin === 'C:\\tools\\yt-dlp.exe' && ytUpd.args.join(' ') === '-U' && !ytUpd.usesWinget, 'yt-dlp update uses -U');
+const ytInst = buildDepCommandSpec('yt-dlp', 'install');
+ok(ytInst && ytInst.bin === 'winget' && ytInst.args.includes('yt-dlp.yt-dlp') && ytInst.args[0] === 'install', 'yt-dlp install uses winget');
+const ariaInst = buildDepCommandSpec('aria2c', 'install');
+ok(ariaInst && ariaInst.bin === 'winget' && ariaInst.args.includes('aria2.aria2') && ariaInst.args[0] === 'install', 'aria2c install uses winget');
+const ariaUpd = buildDepCommandSpec('aria2c', 'update');
+ok(ariaUpd && ariaUpd.bin === 'winget' && ariaUpd.args.includes('aria2.aria2') && ariaUpd.args[0] === 'upgrade', 'aria2c update uses winget upgrade');
+const ffInst = buildDepCommandSpec('ffmpeg', 'install');
+ok(ffInst && ffInst.bin === 'winget' && ffInst.args.includes('yt-dlp.FFmpeg') && ffInst.args.includes('--exact') && ffInst.args[0] === 'install', 'ffmpeg install defaults to yt-dlp.FFmpeg');
+const ffUpdGyan = buildDepCommandSpec('ffmpeg', 'update', { packageId: 'Gyan.FFmpeg' });
+ok(ffUpdGyan && ffUpdGyan.bin === 'winget' && ffUpdGyan.args.includes('Gyan.FFmpeg') && ffUpdGyan.args.includes('--exact') && ffUpdGyan.args[0] === 'upgrade', 'ffmpeg update uses detected Gyan.FFmpeg');
+const ffUpdYt = buildDepCommandSpec('ffmpeg', 'update', { packageId: 'yt-dlp.FFmpeg' });
+ok(ffUpdYt && ffUpdYt.bin === 'winget' && ffUpdYt.args.includes('yt-dlp.FFmpeg') && ffUpdYt.args.includes('--exact') && ffUpdYt.args[0] === 'upgrade', 'ffmpeg update uses detected yt-dlp.FFmpeg');
+
+// Whitelist injection rejection
+ok(buildDepCommandSpec('aria2c && calc', 'install') === null, 'rejects shell metachar dep');
+ok(buildDepCommandSpec('yt-dlp', 'exec') === null, 'rejects unknown op');
+ok(buildDepCommandSpec('cmd.exe', 'install') === null, 'rejects arbitrary binary');
+ok(buildDepCommandSpec('__proto__', 'install') === null, 'rejects prototype key');
+ok(buildDepCommandSpec('ffmpeg', 'install --override') === null, 'rejects injected flag in op');
+ok(buildDepCommandSpec('ffmpeg', 'update', { packageId: 'Evil.Pkg' }) === null, 'rejects non-whitelisted ffmpeg packageId');
+ok(buildDepCommandSpec('ffmpeg', 'update', { packageId: 'Gyan.FFmpeg && calc' }) === null, 'rejects injected ffmpeg packageId');
+ok(buildDepCommandSpec('', '') === null, 'rejects empty dep/op');
+
+ok(isUpToDateOutput('yt-dlp is up to date (stable@2025.03.31)', 0) === true, 'upToDate yt-dlp');
+ok(isUpToDateOutput('No applicable update found.', -1978335189) === true, 'upToDate winget');
+ok(isUpToDateOutput('Download failed', 1) === false, 'not upToDate on generic error');
 
 console.log(fails ? `${fails} FAILURES` : 'ALL META & ERRORS PASSED');
 Deno.exit(fails ? 1 : 0);

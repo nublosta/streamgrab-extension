@@ -1,8 +1,14 @@
 // StreamGrab native messaging host (Deno).
 // stdout carries ONLY length-prefixed JSON frames: never use console.log here.
 import {
+  buildDepCommandSpec,
   buildMetaFfmpegArgs,
+  DEP_PACKAGES,
+  detectFfmpegPackageIdFromText,
+  FFMPEG_WINGET_IDS,
   isPathInside,
+  isUpToDateOutput,
+  parseDepVersion,
   stripLeadingNotificationCount,
   stripToolNoise,
   summarizeAria2cError,
@@ -914,6 +920,247 @@ async function handleYtdlp(msg, env) {
   }
 }
 
+async function detectFfmpegPackageId(binPath, env, wingetOk) {
+  // Fast path: inspect resolved executable path(s) for WinGet package folder names.
+  const candidates = [];
+  if (binPath && (binPath.includes('\\') || binPath.includes('/'))) {
+    candidates.push(binPath);
+  } else {
+    try {
+      const whereRes = await new Deno.Command('where.exe', {
+        args: ['ffmpeg'],
+        env,
+        clearEnv: true,
+        stdin: 'null',
+        stdout: 'piped',
+        stderr: 'null',
+      }).output();
+      if (whereRes.success) {
+        const lines = new TextDecoder('utf-8').decode(whereRes.stdout).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        candidates.push(...lines);
+      }
+    } catch { /* ignore */ }
+  }
+
+  for (const p of candidates) {
+    const direct = detectFfmpegPackageIdFromText(p);
+    if (direct) return direct;
+    try {
+      const real = await Deno.realPath(p);
+      const fromReal = detectFfmpegPackageIdFromText(real);
+      if (fromReal) return fromReal;
+    } catch { /* ignore */ }
+  }
+
+  // Fallback: query WinGet strictly with whitelisted exact package IDs.
+  if (wingetOk) {
+    const checks = await Promise.all(FFMPEG_WINGET_IDS.map(async (id) => {
+      try {
+        const res = await new Deno.Command('winget', {
+          args: ['list', '--id', id, '--exact', '--accept-source-agreements'],
+          env,
+          clearEnv: true,
+          stdin: 'null',
+          stdout: 'piped',
+          stderr: 'null',
+        }).output();
+        if (!res.success) return null;
+        const out = new TextDecoder('utf-8').decode(res.stdout);
+        return detectFfmpegPackageIdFromText(out) === id ? id : null;
+      } catch {
+        return null;
+      }
+    }));
+    return checks.find(Boolean) ?? null;
+  }
+
+  return null;
+}
+
+async function probeDep(dep, env, wingetOk = false) {
+  const cfg = DEP_PACKAGES[dep];
+  if (!cfg) return { installed: false, version: null, source: null, package_id: null };
+  const local = `${projectRoot}\\${cfg.localName}`;
+  const hasLocal = await isNonEmptyFile(local);
+  const bin = hasLocal ? local : cfg.pathName;
+  const source = hasLocal ? 'local' : 'path';
+  try {
+    const res = await new Deno.Command(bin, {
+      args: [cfg.versionArg],
+      env,
+      clearEnv: true,
+      stdin: 'null',
+      stdout: 'piped',
+      stderr: 'piped',
+    }).output();
+    if (!res.success) return { installed: false, version: null, source: null, package_id: null };
+    const dec = new TextDecoder('utf-8');
+    const out = `${dec.decode(res.stdout)}\n${dec.decode(res.stderr)}`;
+    const package_id = dep === 'ffmpeg'
+      ? await detectFfmpegPackageId(bin, env, wingetOk)
+      : cfg.id;
+    return { installed: true, version: parseDepVersion(dep, out), source, package_id };
+  } catch {
+    return { installed: false, version: null, source: null, package_id: null };
+  }
+}
+
+async function isWingetAvailable(env) {
+  try {
+    const res = await new Deno.Command('winget', {
+      args: ['--version'],
+      env,
+      clearEnv: true,
+      stdin: 'null',
+      stdout: 'null',
+      stderr: 'null',
+    }).output();
+    return !!res.success;
+  } catch {
+    return false;
+  }
+}
+
+async function handleDepsCheck(env) {
+  const winget = await isWingetAvailable(env);
+  const [aria2c, ytdlp, ffmpeg] = await Promise.all([
+    probeDep('aria2c', env, winget),
+    probeDep('yt-dlp', env, winget),
+    probeDep('ffmpeg', env, winget),
+  ]);
+  writeMessage({
+    status: 'deps',
+    winget,
+    deps: { aria2c, 'yt-dlp': ytdlp, ffmpeg },
+  });
+}
+
+async function runDepCommand(bin, args, env) {
+  const child = new Deno.Command(bin, {
+    args,
+    cwd: projectRoot,
+    env,
+    clearEnv: true,
+    stdin: 'null',
+    stdout: 'piped',
+    stderr: 'piped',
+  }).spawn();
+  activeChild = child;
+  const dec = new TextDecoder('utf-8');
+  const [stdoutBytes, stderrBytes, status] = await Promise.all([
+    new Response(child.stdout).arrayBuffer(),
+    new Response(child.stderr).arrayBuffer(),
+    child.status,
+  ]);
+  activeChild = null;
+  return {
+    code: status.code,
+    stdoutText: dec.decode(stdoutBytes),
+    stderrText: dec.decode(stderrBytes),
+  };
+}
+
+async function handleDepsManage(msg, env) {
+  const dep = msg?.dep;
+  const op = msg?.op;
+  const wingetOk = await isWingetAvailable(env);
+  const ytdlpBin = dep === 'yt-dlp' && op === 'update'
+    ? await resolveBinary('yt-dlp.exe', 'yt-dlp', env)
+    : null;
+  // Detect installed ffmpeg WinGet package inside the host instead of trusting extension input.
+  let detectedFfmpegId = null;
+  if (dep === 'ffmpeg' && op === 'update') {
+    const ffmpegBin = await resolveBinary('ffmpeg.exe', 'ffmpeg', env, '-version');
+    if (ffmpegBin) {
+      detectedFfmpegId = await detectFfmpegPackageId(ffmpegBin, env, wingetOk);
+    }
+  }
+
+  // Strictly validate against the hardcoded whitelist; never accept arbitrary commands or args.
+  const spec = buildDepCommandSpec(dep, op, { ytdlpBin, packageId: detectedFfmpegId });
+  if (!spec) {
+    writeMessage({
+      status: 'error',
+      dep: String(dep || ''),
+      op: String(op || ''),
+      reason: 'invalid-dep',
+      message: 'Unsupported dependency or operation.',
+    });
+    return;
+  }
+
+  watchDisconnect();
+  writeMessage({ status: 'started', dep, op });
+
+  if (spec.usesWinget && !wingetOk) {
+    writeMessage({
+      status: 'error',
+      dep,
+      op,
+      reason: 'winget-missing',
+      message: 'winget is not available on this system.',
+    });
+    return;
+  }
+
+  let res;
+  try {
+    res = await runDepCommand(spec.bin, spec.args, env);
+  } catch (err) {
+    activeChild = null;
+    if (cancelled) { await cancelDone; return; }
+    writeMessage({ status: 'error', dep, op, message: String(err?.message || err).slice(0, 240) });
+    return;
+  }
+  if (cancelled) { await cancelDone; return; }
+
+  const firstCombined = `${stripAnsi(res.stdoutText)}\n${stripAnsi(res.stderrText)}`;
+  if (
+    dep === 'yt-dlp' &&
+    op === 'update' &&
+    !spec.usesWinget &&
+    res.code !== 0 &&
+    spec.wingetFallbackArgs &&
+    /pip|winget|package manager|cannot self-update|unable to self-update/i.test(firstCombined) &&
+    await isWingetAvailable(env)
+  ) {
+    try {
+      res = await runDepCommand('winget', spec.wingetFallbackArgs, env);
+    } catch (err) {
+      activeChild = null;
+      if (cancelled) { await cancelDone; return; }
+      writeMessage({ status: 'error', dep, op, message: String(err?.message || err).slice(0, 240) });
+      return;
+    }
+    if (cancelled) { await cancelDone; return; }
+  }
+
+  const cleanOut = stripAnsi(res.stdoutText);
+  const cleanErr = stripAnsi(res.stderrText);
+  const upToDate = isUpToDateOutput(`${cleanOut}\n${cleanErr}`, res.code);
+  if (res.code === 0 || upToDate) {
+    const info = await probeDep(dep, env, wingetOk);
+    writeMessage({
+      status: 'completed',
+      dep,
+      op,
+      upToDate,
+      installed: info.installed,
+      version: info.version,
+      package_id: info.package_id,
+    });
+  } else {
+    const rawLine = lastErrorLine(cleanErr, cleanOut) || `${spec.bin} exited with code ${res.code}`;
+    writeMessage({
+      status: 'error',
+      dep,
+      op,
+      code: res.code,
+      message: rawLine.length > 240 ? `${rawLine.slice(0, 237)}...` : rawLine,
+    });
+  }
+}
+
 try {
   const msg = await readMessage();
   if (msg === null) Deno.exit(0);
@@ -934,6 +1181,10 @@ try {
     await handleMeta(msg, env);
   } else if (action === 'reveal-log') {
     await handleRevealLog(msg);
+  } else if (action === 'deps-check') {
+    await handleDepsCheck(env);
+  } else if (action === 'deps-manage') {
+    await handleDepsManage(msg, env);
   } else {
     await handleYtdlp(msg, env);
   }

@@ -180,3 +180,111 @@ export function buildMetaFfmpegArgs(mode, { video, audio, muxed } = {}, out) {
   }
   return ['-y', '-i', muxed || video, '-c', 'copy', '-movflags', '+faststart', out];
 }
+
+// --- SG-5 Dependency Manager: strict hardcoded whitelist ---
+
+export const FFMPEG_WINGET_IDS = Object.freeze(['yt-dlp.FFmpeg', 'Gyan.FFmpeg']);
+
+export const DEP_PACKAGES = Object.freeze({
+  'yt-dlp': {
+    id: 'yt-dlp.yt-dlp',
+    allowedIds: Object.freeze(['yt-dlp.yt-dlp']),
+    localName: 'yt-dlp.exe',
+    pathName: 'yt-dlp',
+    versionArg: '--version',
+  },
+  'aria2c': {
+    id: 'aria2.aria2',
+    allowedIds: Object.freeze(['aria2.aria2']),
+    localName: 'aria2c.exe',
+    pathName: 'aria2c',
+    versionArg: '--version',
+  },
+  'ffmpeg': {
+    id: 'yt-dlp.FFmpeg',
+    allowedIds: FFMPEG_WINGET_IDS,
+    localName: 'ffmpeg.exe',
+    pathName: 'ffmpeg',
+    versionArg: '-version',
+  },
+});
+
+const WINGET_ACCEPT_FLAGS = Object.freeze([
+  '--exact',
+  '--accept-source-agreements',
+  '--accept-package-agreements',
+]);
+
+/**
+ * Detect which whitelisted ffmpeg WinGet package ID appears in an executable path or `winget list` output.
+ * WinGet folder names append `_Microsoft.Winget.Source_...` right after the ID, so `_` is treated as a boundary.
+ */
+export function detectFfmpegPackageIdFromText(text) {
+  const s = String(text || '');
+  if (!s) return null;
+  if (/(?:^|[^a-z0-9._-])yt-dlp\.ffmpeg(?:[^a-z0-9.-]|$)/i.test(s)) return 'yt-dlp.FFmpeg';
+  if (/(?:^|[^a-z0-9._-])gyan\.ffmpeg(?:[^a-z0-9.-]|$)/i.test(s)) return 'Gyan.FFmpeg';
+  return null;
+}
+
+/**
+ * Resolve a dependency install/update command strictly from the hardcoded whitelist.
+ * Returns null for any unrecognized dependency name, operation, or package ID (prevents injection).
+ */
+export function buildDepCommandSpec(dep, op, { ytdlpBin = null, packageId = null } = {}) {
+  if (typeof dep !== 'string' || !Object.hasOwn(DEP_PACKAGES, dep)) return null;
+  if (op !== 'install' && op !== 'update') return null;
+
+  const cfg = DEP_PACKAGES[dep];
+  if (packageId != null && (typeof packageId !== 'string' || !cfg.allowedIds.includes(packageId))) {
+    return null;
+  }
+  const pkgId = packageId ?? cfg.id;
+
+  if (dep === 'yt-dlp' && op === 'update' && ytdlpBin) {
+    return {
+      bin: ytdlpBin,
+      args: ['-U'],
+      usesWinget: false,
+      wingetFallbackArgs: ['upgrade', '--id', pkgId, ...WINGET_ACCEPT_FLAGS],
+    };
+  }
+  return {
+    bin: 'winget',
+    args: [op === 'install' ? 'install' : 'upgrade', '--id', pkgId, ...WINGET_ACCEPT_FLAGS],
+    usesWinget: true,
+    packageId: pkgId,
+  };
+}
+
+/** Extract a concise human-readable version string from tool --version/-version output. */
+export function parseDepVersion(dep, outputText) {
+  const text = String(outputText || '').trim();
+  if (!text) return null;
+  if (dep === 'aria2c') {
+    const m = /aria2\s+version\s+([^\s\r\n]+)/i.exec(text);
+    return m ? m[1].slice(0, 24) : null;
+  }
+  if (dep === 'yt-dlp') {
+    const m = /^(\d{4}\.\d{2}\.\d{2}(?:\.\d+)?)/m.exec(text);
+    if (m) return m[1].slice(0, 24);
+    const first = text.split(/\r?\n/)[0]?.trim().split(/\s+/)[0];
+    return first ? first.slice(0, 24) : null;
+  }
+  if (dep === 'ffmpeg') {
+    const m = /ffmpeg\s+version\s+([^\s\r\n]+)/i.exec(text);
+    if (!m) return null;
+    const cleaned = m[1].replace(/-(?:www\.gyan\.dev|essentials_build|full_build).*$/i, '');
+    return cleaned.slice(0, 24) || m[1].slice(0, 24);
+  }
+  return null;
+}
+
+const UP_TO_DATE_RE = /(?:already|is)\s+up\s+to\s+date|no\s+applicable\s+update|no\s+available\s+upgrade|installed\s+package\s+already\s+exists|newer\s+version\s+already\s+installed/i;
+const WINGET_UP_TO_DATE_CODES = new Set([-1978335189, -1978335135, 2316632107, 2316632161]);
+
+/** Detect when yt-dlp -U or winget reports that the package is already current. */
+export function isUpToDateOutput(text, exitCode) {
+  if (WINGET_UP_TO_DATE_CODES.has(Number(exitCode))) return true;
+  return UP_TO_DATE_RE.test(String(text || ''));
+}

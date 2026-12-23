@@ -72,15 +72,84 @@ function v(){
       sgEl(`div`,{className:`flex items-center gap-2`},
         sgEl(`button`,{type:`button`,title:sgT(`settingsTooltip`,undefined,`Download settings`),onClick:()=>setShowSettings(x=>!x),className:`mono text-xs cursor-pointer ${showSettings?`text-emerald-300`:`text-zinc-500 hover:text-zinc-200`}`},`⚙`),
         sgEl(`button`,{type:`button`,onClick:clear,className:`mono text-[11px] text-zinc-500 hover:text-zinc-200 cursor-pointer`},sgT(`clearBtn`,undefined,`clear`)))),
-    showSettings&&sgEl(`div`,{className:`sg-settings-bar flex items-center justify-between gap-2`},
-      sgEl(`span`,{className:`mono text-[10px] text-zinc-400 whitespace-nowrap`},sgT(`mp4ModeLabel`,undefined,`MP4 mode`)),
-      sgEl(`div`,{className:`flex items-center gap-1.5`},
-        caps&&sgEl(`span`,{className:`mono rounded px-1.5 py-0.5 text-[10px] ${caps.aria2cAvailable?`bg-emerald-500/15 text-emerald-300`:`sg-badge-dim`}`},caps.aria2cAvailable?sgT(`aria2cReady`,undefined,`aria2c ready`):sgT(`aria2cUnavailable`,undefined,`aria2c off`)),
-        sgEl(sgQualitySelect,{value:mp4Mode,options:modeOpts,disabled:!1,onChange:onModeChange}))),
+    showSettings&&sgEl(`div`,{},
+      sgEl(`div`,{className:`sg-settings-bar flex items-center justify-between gap-2`},
+        sgEl(`span`,{className:`mono text-[10px] text-zinc-400 whitespace-nowrap`},sgT(`mp4ModeLabel`,undefined,`MP4 mode`)),
+        sgEl(`div`,{className:`flex items-center gap-1.5`},
+          caps&&sgEl(`span`,{className:`mono rounded px-1.5 py-0.5 text-[10px] ${caps.aria2cAvailable?`bg-emerald-500/15 text-emerald-300`:`sg-badge-dim`}`},caps.aria2cAvailable?sgT(`aria2cReady`,undefined,`aria2c ready`):sgT(`aria2cUnavailable`,undefined,`aria2c off`)),
+          sgEl(sgQualitySelect,{value:mp4Mode,options:modeOpts,disabled:!1,onChange:onModeChange}))),
+      sgEl(sgDepsPanel,{onDepsUpdated:()=>_({type:`probe-native`}).then(c=>c&&setCaps(c)).catch(()=>{})})),
     sgEl(`p`,{className:`mono truncate px-4 pt-2 text-[10px] text-zinc-600`},tab?.url),
     sgEl(`main`,{className:`flex max-h-[520px] flex-col gap-2 overflow-y-auto p-3`},
       sorted.length===0&&sgEl(`div`,{className:`rounded-md border border-dashed border-white/10 p-6 text-center text-xs text-zinc-500`},sgT(`emptyState`,undefined,`No streams detected yet. Start playing the video, then reopen this popup.`)),
       sorted.map(s=>sgEl(y,{key:s.id,s,title:stripLeadingNotificationCount(s.pageTitle||tab?.title||``)||sgT(`defaultVideoTitle`,undefined,`video`),tabUrl:tab?.url??``,mp4Mode}))));
+}
+function sgDepsPanel({onDepsUpdated}){
+  const DEP_LIST=[`aria2c`,`yt-dlp`,`ffmpeg`],
+    [deps,setDeps]=h.useState(null),
+    [loading,setLoading]=h.useState(!0),
+    [hostErr,setHostErr]=h.useState(null),
+    [jobs,setJobs]=h.useState({}),
+    mountedRef=h.useRef(!0),
+    refresh=()=>{
+      setLoading(!0);setHostErr(null);
+      _({type:`deps-check`}).then(r=>{
+        if(!mountedRef.current)return;
+        if(r?.ok){setDeps(r.deps);setHostErr(null)}
+        else setHostErr({notInstalled:!!r?.notInstalled,message:r?.error||sgT(`errNativeDisconnected`,undefined,`Native host disconnected unexpectedly.`)});
+      }).catch(e=>{
+        if(mountedRef.current)setHostErr({notInstalled:!1,message:String(e?.message||e)});
+      }).finally(()=>{
+        if(mountedRef.current)setLoading(!1);
+      });
+    };
+  h.useEffect(()=>{
+    mountedRef.current=!0;
+    const keys=DEP_LIST.map(d=>`dep-job:${d}`);
+    chrome.storage.session.get(keys).then(res=>{
+      if(!mountedRef.current)return;
+      const init={};
+      for(const d of DEP_LIST)if(res[`dep-job:${d}`])init[d]=res[`dep-job:${d}`];
+      setJobs(init);
+    });
+    const onMsg=m=>{
+      if(!mountedRef.current||m?.type!==`dep-job-update`||!m.dep)return;
+      setJobs(prev=>({...prev,[m.dep]:m.job}));
+      if(m.job?.status===`completed`){
+        setDeps(prev=>prev?{...prev,[m.dep]:{...prev[m.dep],installed:!!m.job.installed,version:m.job.version||prev[m.dep]?.version||null,package_id:m.job.package_id||prev[m.dep]?.package_id||null}}:prev);
+        onDepsUpdated?.();
+      }
+    };
+    const onStore=ch=>{
+      if(!mountedRef.current)return;
+      const next={};let any=!1;
+      for(const d of DEP_LIST){const k=`dep-job:${d}`;if(ch[k]){next[d]=ch[k].newValue??null;any=!0}}
+      if(any)setJobs(prev=>({...prev,...next}));
+    };
+    chrome.runtime.onMessage.addListener(onMsg);
+    chrome.storage.session.onChanged.addListener(onStore);
+    refresh();
+    return()=>{mountedRef.current=!1;chrome.runtime.onMessage.removeListener(onMsg);chrome.storage.session.onChanged.removeListener(onStore)};
+  },[]);
+  return sgEl(`div`,{className:`sg-deps-box`},
+    sgEl(`div`,{className:`mb-2 flex items-center justify-between`},
+      sgEl(`span`,{className:`mono text-[10px] text-zinc-400`},sgT(`depsHeading`,undefined,`Dependencies`)),
+      sgEl(`button`,{type:`button`,disabled:loading,title:sgT(`depsRefreshTooltip`,undefined,`Refresh dependency status`),onClick:refresh,className:`mono text-[11px] text-zinc-500 hover:text-zinc-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`},`↻`)),
+    hostErr&&sgEl(`div`,{className:`mono rounded border border-red-500/30 bg-red-500/10 px-2 py-1.5 text-[10px] leading-snug text-red-300 sg-err-wrap`},hostErr.notInstalled?sgT(`errNativeNotInstalled`,undefined,`Native host not registered. Run native-host\\install.bat with your Extension ID, then reload.`):hostErr.message),
+    !hostErr&&DEP_LIST.map(dep=>{
+      const info=deps?.[dep],job=jobs[dep],busy=job?.status===`running`,
+        badgeCls=loading&&!info?`sg-badge-dim`:info?.installed?`bg-emerald-500/15 text-emerald-300`:`bg-red-500/10 text-red-300`,
+        badgeTxt=loading&&!info?sgT(`depsChecking`,undefined,`Checking…`):info?.installed?(info.version||`OK`):sgT(`depsMissing`,undefined,`Missing`),
+        btnTxt=busy?(job.op===`install`?sgT(`depsInstalling`,undefined,`Installing…`):sgT(`depsUpdating`,undefined,`Updating…`)):info?.installed?sgT(`depsBtnUpdate`,undefined,`Update`):sgT(`depsBtnInstall`,undefined,`Install`),
+        op=info?.installed?`update`:`install`;
+      return sgEl(`div`,{key:dep},
+        sgEl(`div`,{className:`sg-dep-row`},
+          sgEl(`span`,{className:`mono text-[11px] font-semibold text-zinc-200`},dep),
+          sgEl(`span`,{className:`mono rounded px-1.5 py-0.5 text-[10px] ${badgeCls}`,title:info?.package_id||undefined},badgeTxt),
+          sgEl(`button`,{type:`button`,disabled:busy||loading,className:`mono sg-dep-btn ml-auto`,onClick:()=>_({type:`deps-manage`,dep,op})},btnTxt)),
+        job?.status===`completed`&&sgEl(`div`,{className:`mono text-[10px] text-emerald-300`},job.upToDate?sgT(`depsUpToDate`,undefined,`Up to date`):job.op===`install`?sgT(`depsInstalled`,undefined,`Installed`):sgT(`depsUpdated`,undefined,`Updated`),job.version?` · ${job.version}`:``),
+        job?.status===`error`&&sgEl(`div`,{className:`mono text-[10px] text-red-300 sg-err-wrap`},job.reason===`winget-missing`?sgT(`depsWingetMissing`,undefined,`winget is unavailable. Install App Installer from Microsoft Store.`):job.message));
+    }));
 }
 function sgQualitySelect({value,options,disabled,onChange}){
   const[open,setOpen]=h.useState(!1),[hi,setHi]=h.useState(0),[pos,setPos]=h.useState(null),

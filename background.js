@@ -751,6 +751,109 @@ async function startBlobDownload({ tabId, frameId, url, filename, jobKey }) {
   }
 }
 
+const depJobKey = (dep) => `dep-job:${dep}`;
+const setDepJob = (dep, state) => {
+  const job = { ...state, updatedAt: Date.now() };
+  chrome.runtime.sendMessage({ type: 'dep-job-update', dep, job }).catch(() => {});
+  return chrome.storage.session.set({ [depJobKey(dep)]: job });
+};
+
+async function checkNativeDeps() {
+  return new Promise((resolve) => {
+    let port;
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { port?.disconnect(); } catch {}
+      resolve(res);
+    };
+    const timer = setTimeout(() => finish({ ok: false, error: 'Timeout' }), 15000);
+    try {
+      port = chrome.runtime.connectNative(NATIVE_HOST);
+    } catch (e) {
+      finish({ ok: false, notInstalled: true, error: String(e?.message || e) });
+      return;
+    }
+    port.onMessage.addListener((m) => {
+      if (m?.status === 'deps') {
+        finish({ ok: true, winget: !!m.winget, deps: m.deps });
+      } else {
+        finish({ ok: false, error: m?.message || 'Unexpected host response' });
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      const err = chrome.runtime.lastError?.message || '';
+      const notInstalled = /not found|forbidden|not installed/i.test(err);
+      finish({ ok: false, notInstalled, error: err || 'Disconnected' });
+    });
+    try {
+      port.postMessage({ action: 'deps-check' });
+    } catch (e) {
+      finish({ ok: false, error: String(e?.message || e) });
+    }
+  });
+}
+
+async function manageNativeDep({ dep, op }) {
+  if (typeof dep !== 'string' || (op !== 'install' && op !== 'update')) return;
+  const jobKey = `dep::${dep}`;
+  if (activeNativePorts.has(jobKey)) return;
+  await setDepJob(dep, { status: 'running', op });
+  let port;
+  try {
+    port = chrome.runtime.connectNative(NATIVE_HOST);
+  } catch (e) {
+    await setDepJob(dep, { status: 'error', op, notInstalled: true, message: String(e?.message || e) });
+    return;
+  }
+  const entry = { port, settled: false, cancelled: false };
+  activeNativePorts.set(jobKey, entry);
+
+  port.onMessage.addListener((m) => {
+    if (entry.cancelled || entry.settled) return;
+    if (m?.status === 'started') {
+      setDepJob(dep, { status: 'running', op });
+    } else if (m?.status === 'completed') {
+      entry.settled = true;
+      if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+      setDepJob(dep, {
+        status: 'completed',
+        op,
+        upToDate: !!m.upToDate,
+        installed: !!m.installed,
+        version: m.version || null,
+        package_id: m.package_id || null,
+      });
+      port.disconnect();
+    } else if (m?.status === 'error') {
+      entry.settled = true;
+      if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+      setDepJob(dep, {
+        status: 'error',
+        op,
+        reason: m.reason || null,
+        message: m.message || t('errDownloadFailed', undefined, 'Download failed'),
+      });
+      port.disconnect();
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    const err = chrome.runtime.lastError?.message || '';
+    if (activeNativePorts.get(jobKey) === entry) activeNativePorts.delete(jobKey);
+    if (entry.cancelled || entry.settled) return;
+    const notInstalled = /not found|forbidden|not installed/i.test(err);
+    setDepJob(dep, {
+      status: 'error',
+      op,
+      notInstalled,
+      message: err || t('errNativeDisconnected', undefined, 'Native host disconnected unexpectedly.'),
+    });
+  });
+  port.postMessage({ action: 'deps-manage', dep, op });
+}
+
 async function cancelNativeDownload({ url, quality, jobKey: rawKey }) {
   const jobKey = rawKey || makeNativeJobKey(url, quality);
   const entry = activeNativePorts.get(jobKey);
@@ -830,6 +933,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       case 'probe-native':
         return sendResponse(await probeNativeCapabilities());
+      case 'deps-check':
+        return sendResponse(await checkNativeDeps());
+      case 'deps-manage':
+        await manageNativeDep(msg);
+        return sendResponse({ ok: true });
       case 'native-download':
         await startNativeDownload(msg);
         return sendResponse({ ok: true });

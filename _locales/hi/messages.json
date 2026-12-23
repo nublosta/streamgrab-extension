@@ -134,5 +134,17 @@
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "यह blob: वीडियो MediaSource (MSE) का उपयोग करता है और इसे fetch द्वारा सीधे नहीं पढ़ा जा सकता। नेटवर्क स्ट्रीम कैप्चर करने के लिए वीडियो चलाएं या रीलोड करें।" },
   "errBlobUnavailable": { "message": "टैब से यह blob: वीडियो पढ़ा नहीं जा सका (शायद यह निरस्त या अनलोड हो गया हो)।" },
-  "badgeTikTokVideo": { "message": "TikTok Video" }
+  "badgeTikTokVideo": { "message": "TikTok Video" },
+  "depsHeading": { "message": "निर्भरताएँ" },
+  "depsRefreshTooltip": { "message": "निर्भरता स्थिति रीफ़्रेश करें" },
+  "depsChecking": { "message": "जाँच रहा है…" },
+  "depsMissing": { "message": "अनुपलब्ध" },
+  "depsBtnInstall": { "message": "इंस्टॉल करें" },
+  "depsBtnUpdate": { "message": "अपडेट करें" },
+  "depsInstalling": { "message": "इंस्टॉल हो रहा है…" },
+  "depsUpdating": { "message": "अपडेट हो रहा है…" },
+  "depsInstalled": { "message": "इंस्टॉल किया गया" },
+  "depsUpdated": { "message": "अपडेट किया गया" },
+  "depsUpToDate": { "message": "अद्यतित" },
+  "depsWingetMissing": { "message": "winget उपलब्ध नहीं है। Microsoft Store से App Installer इंस्टॉल करें।" }
 }
