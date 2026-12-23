@@ -306,7 +306,7 @@ const BRIDGE_YT_HOSTS = new Set([
   'www.youtu.be',
 ]);
 
-/** Parse a numeric semver string (e.g. "2.2.0") into integer parts, or null if invalid. */
+/** Parse a numeric semver string (e.g. "2.3.0") into integer parts, or null if invalid. */
 export function parseSemver(value) {
   if (typeof value !== 'string') return null;
   const m = /^v?(\d+(?:\.\d+)*)/.exec(value.trim());

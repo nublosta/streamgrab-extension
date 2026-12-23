@@ -218,9 +218,9 @@ ok(isUpToDateOutput('No applicable update found.', -1978335189) === true, 'upToD
 ok(isUpToDateOutput('Download failed', 1) === false, 'not upToDate on generic error');
 
 // 12. SG-1 YT-Sniper bridge contract validation
-ok(compareSemver('2.2.0', '2.2.0') === 0, 'compareSemver equal');
-ok(compareSemver('2.1.9', '2.2.0') === -1, 'compareSemver less');
-ok(compareSemver('2.10.0', '2.2.0') === 1, 'compareSemver greater');
+ok(compareSemver('2.3.0', '2.3.0') === 0, 'compareSemver equal');
+ok(compareSemver('2.1.9', '2.3.0') === -1, 'compareSemver less');
+ok(compareSemver('2.10.0', '2.3.0') === 1, 'compareSemver greater');
 ok(isSafeBridgeTargetUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'safe yt watch URL');
 ok(isSafeBridgeTargetUrl('https://youtu.be/dQw4w9WgXcQ'), 'safe youtu.be URL');
 ok(!isSafeBridgeTargetUrl('--exec=calc.exe'), 'rejects CLI flag injection');
@@ -232,14 +232,14 @@ const validManifest = {
   launch_args: [],
   version: '2.8.0',
   bridge_version: BRIDGE_VERSION,
-  min_streamgrab_version: '2.2.0',
+  min_streamgrab_version: '2.3.0',
   capabilities: { supports_fetch: true, supports_ipc: true },
 };
-ok(validateBridgeManifest(validManifest, { streamgrabVersion: '2.2.0' }).ok === true, 'valid bridge manifest');
-ok(validateBridgeManifest({}, { streamgrabVersion: '2.2.0' }).code === 'BRIDGE_INVALID', 'missing exe_path -> BRIDGE_INVALID');
+ok(validateBridgeManifest(validManifest, { streamgrabVersion: '2.3.0' }).ok === true, 'valid bridge manifest');
+ok(validateBridgeManifest({}, { streamgrabVersion: '2.3.0' }).code === 'BRIDGE_INVALID', 'missing exe_path -> BRIDGE_INVALID');
 ok(validateBridgeManifest(validManifest, { streamgrabVersion: '2.1.0' }).code === 'STREAMGRAB_OUTDATED', 'old StreamGrab -> STREAMGRAB_OUTDATED');
-ok(validateBridgeManifest({ ...validManifest, bridge_version: '2.0.0' }, { streamgrabVersion: '2.2.0' }).code === 'BRIDGE_INCOMPATIBLE', 'future major -> BRIDGE_INCOMPATIBLE');
-ok(validateBridgeManifest({ ...validManifest, bridge_version: '0.9.0' }, { streamgrabVersion: '2.2.0' }).code === 'YTSNIPER_OUTDATED', 'old major -> YTSNIPER_OUTDATED');
+ok(validateBridgeManifest({ ...validManifest, bridge_version: '2.0.0' }, { streamgrabVersion: '2.3.0' }).code === 'BRIDGE_INCOMPATIBLE', 'future major -> BRIDGE_INCOMPATIBLE');
+ok(validateBridgeManifest({ ...validManifest, bridge_version: '0.9.0' }, { streamgrabVersion: '2.3.0' }).code === 'YTSNIPER_OUTDATED', 'old major -> YTSNIPER_OUTDATED');
 ok(JSON.stringify(buildBridgeLaunchArgs(['main.py'], 'https://youtu.be/abc')) === JSON.stringify(['main.py', '--fetch', 'https://youtu.be/abc']), 'buildBridgeLaunchArgs');
 
 console.log(fails ? `${fails} FAILURES` : 'ALL META & ERRORS PASSED');

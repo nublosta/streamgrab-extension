@@ -285,7 +285,7 @@ try {
     launch_args: [],
     version: '2.8.0',
     bridge_version: '1.0.0',
-    min_streamgrab_version: '2.2.0',
+    min_streamgrab_version: '2.3.0',
     capabilities: { supports_fetch: true, supports_ipc: true },
   }));
   const rBridgeExeMissing = await runHost({ action: 'bridge-check' });
@@ -304,7 +304,7 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
     launch_args: ['run', '--allow-write', stubScript],
     version: '2.8.0',
     bridge_version: '1.0.0',
-    min_streamgrab_version: '2.2.0',
+    min_streamgrab_version: '2.3.0',
     capabilities: { supports_fetch: true, supports_ipc: true },
   }));
   const bridgeUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&title=%D0%9F%D1%80%D0%B8%D0%B2%D1%96%D1%82';

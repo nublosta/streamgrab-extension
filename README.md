@@ -1,6 +1,6 @@
 # StreamGrab
 
-![Version](https://img.shields.io/badge/version-v2.2.0-blue)
+![Version](https://img.shields.io/badge/version-v2.3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)
 ![Manifest](https://img.shields.io/badge/manifest-V3-4285F4)
 ![Runtime](https://img.shields.io/badge/native%20host-Deno-000000)
@@ -15,7 +15,9 @@ A lightweight, local-first Manifest V3 browser extension and Windows Native Mess
 ## Overview & Features
 
 - **Adaptive Stream Detection & Deduplication**: Filters out fragmented fMP4/TS chunks while prioritizing manifests and collapsing duplicate CDN tokens into a single card.
+- **YT-Sniper Bridge Integration**: On supported YouTube routes (`/watch`, `/shorts`, `/playlist`, `/show`, `/@handle`, `/channel`), displays a **"Download in YT-Sniper"** card backed by `com.streamgrab.host` (`bridge-check` / `bridge-launch`) with a localized **"Get it on GitHub"** link ([YT-Sniper](https://github.com/nublosta/YT-Sniper)). Collection counts are read from thumbnail duration badges (`badge-shape.ytBadgeShapeThumbnailBadge`) and mirrored to the popup header and toolbar icon badge (`50+` cap on collections, `1` on `/watch` and `/shorts`).
 - **Meta / Threads MSE Streams**: Detects segmented `fbcdn.net` / `cdninstagram.com` media requests (`bytestart`/`byteend` or `video/mp4`/`audio/mp4`), preserves signed query tokens verbatim, groups video and audio tracks, and muxes them in `%TEMP%` with `ffmpeg` (`Video + Audio`, `Video only`, or `Audio only`).
+- **Clean `BLOB VIDEO` Filtering**: Supports in-tab `blob:` downloads on sites like Telegram Web while suppressing stray MSE `BLOB VIDEO` duplicates on YouTube and Meta/Threads routes.
 - **Readable `aria2c` Errors & Logs**: Strips noisy `aria2c` footers/tables in favor of localized failure reasons (HTTP status, range error, timeout, DNS, disk full), saving error logs to `%LOCALAPPDATA%\StreamGrab\logs` with **Show log** and **Copy log** actions.
 - **3-Tier Hybrid MP4/WebM Downloader**: Automatically cascades from multi-connection native `aria2c` to multi-threaded browser `Range` streaming (`transfer.html`) and standard `chrome.downloads` fallback.
 - **HLS Manifest Inspection**: Parses non-DRM HLS playlists to show segment count, duration, container type (`TS` / `fMP4`), variant count, `LIVE` status, and DRM detection.
@@ -120,7 +122,7 @@ yt-dlp -U
 ├── chunks/m3u8-De5WsbHI.js    # M3U8 parser & formatting helpers
 ├── offscreen.html / .js       # Offscreen HLS muxing support
 ├── native-host/
-│   ├── host.js                # Deno Native Messaging host (probe, aria2c, meta, ytdlp, reveal-log)
+│   ├── host.js                # Deno Native Messaging host (probe, aria2c, meta, ytdlp, deps, bridge-check/launch, reveal-log)
 │   ├── host-utils.js          # Pure error-parsing, log-tail, path-guard, and ffmpeg arg helpers
 │   ├── host.bat               # Windows stdio launcher for Deno
 │   └── install.bat            # Interactive manifest generator & HKCU registry installer
