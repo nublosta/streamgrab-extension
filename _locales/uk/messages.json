@@ -130,5 +130,8 @@
   "badgeMetaStream": { "message": "Meta Video" },
   "metaTracksAv": { "message": "Відео + Аудіо" },
   "metaTracksVideo": { "message": "Лише відео" },
-  "metaTracksTooltip": { "message": "Доріжки" }
+  "metaTracksTooltip": { "message": "Доріжки" },
+  "badgeBlobVideo": { "message": "Blob Video" },
+  "errBlobMse": { "message": "Це blob: відео використовує MediaSource (MSE) і не може бути завантажене напряму через fetch. Відтворіть або перезавантажте відео, щоб перехопити мережевий потік." },
+  "errBlobUnavailable": { "message": "Не вдалося прочитати це blob: відео з вкладки (можливо, воно було відкликане або вивантажене)." }
 }

@@ -130,5 +130,8 @@
   "badgeMetaStream": { "message": "Meta Video" },
   "metaTracksAv": { "message": "Video + Ses" },
   "metaTracksVideo": { "message": "Yalnızca video" },
-  "metaTracksTooltip": { "message": "Parçalar" }
+  "metaTracksTooltip": { "message": "Parçalar" },
+  "badgeBlobVideo": { "message": "Blob Video" },
+  "errBlobMse": { "message": "Bu blob: video MediaSource (MSE) kullanıyor ve fetch ile doğrudan okunamıyor. Ağ akışını yakalamak için videoyu oynatın veya yenileyin." },
+  "errBlobUnavailable": { "message": "Bu blob: video sekmeden okunamadı (iptal edilmiş veya kaldırılmış olabilir)." }
 }

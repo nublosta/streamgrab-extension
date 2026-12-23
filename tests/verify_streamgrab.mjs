@@ -6,6 +6,8 @@ import {
   getStreamBadge,
   sortStreams,
   buildYtDlpCommand,
+  formatBlobMeta,
+  inferBlobExtension,
   isManifestKind,
   QUALITY_OPTIONS,
   normalizeQuality,
@@ -91,6 +93,24 @@ ok(buildYtDlpCommand('https://vimeo.com/1', 'https://vod-adaptive-ak.vimeocdn.co
 const cs = readText('../content.js');
 ok(!/^\s*(import|export)\s/m.test(cs), 'content.js has no import/export');
 ok(/iframe\[src\], iframe\[data-src\]/.test(cs) && /player\.vimeo\.com/.test(cs) && /location\.href/.test(cs), 'content.js scans iframes + location');
+ok(/sg-download-blob/.test(cs) && /URL\.revokeObjectURL/.test(cs) && /blob-mse/.test(cs), 'content.js handles blob download, revoke, and MSE detection');
+
+// 7. Blob video helpers, badge, and sorting (SG-4)
+ok(getStreamBadge('blob').label === 'Blob Video', 'blob badge label');
+ok(inferBlobExtension('video/webm; codecs=vp9') === 'webm', 'inferBlobExtension webm');
+ok(inferBlobExtension('video/mp4') === 'mp4', 'inferBlobExtension mp4');
+ok(inferBlobExtension('video/ogg') === 'ogv', 'inferBlobExtension ogv');
+ok(inferBlobExtension('application/octet-stream') === 'mp4', 'inferBlobExtension fallback mp4');
+ok(formatBlobMeta({ width: 480, height: 480, duration: 75 }) === '480×480 · 1:15', 'formatBlobMeta res + duration');
+ok(formatBlobMeta({ duration: 9 }) === '0:09', 'formatBlobMeta duration only');
+ok(formatBlobMeta({}) === null, 'formatBlobMeta empty returns null');
+ok(buildDedupeKey('blob:https://web.telegram.org/abc-123', 'blob') === 'blob|blob:https://web.telegram.org/abc-123', 'blob dedupeKey');
+const blobSorted = sortStreams([
+  { id: 'b1', kind: 'blob', blobPreferred: false, detectedAt: 1 },
+  { id: 'm1', kind: 'mp4', detectedAt: 2 },
+  { id: 'b2', kind: 'blob', blobPreferred: true, detectedAt: 3 },
+]).map((s) => s.id).join(',');
+ok(blobSorted === 'm1,b2,b1', 'sortStreams puts network streams first and preferred blob first');
 
 const css = readText('../assets/index-FPc2ogcP.css');
 const tail = readText('../index.js').split('function sgQualitySelect')[1];

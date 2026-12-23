@@ -130,5 +130,8 @@
   "badgeMetaStream": { "message": "Meta Video" },
   "metaTracksAv": { "message": "Video + Audio" },
   "metaTracksVideo": { "message": "Video saja" },
-  "metaTracksTooltip": { "message": "Trek" }
+  "metaTracksTooltip": { "message": "Trek" },
+  "badgeBlobVideo": { "message": "Blob Video" },
+  "errBlobMse": { "message": "Video blob: ini menggunakan MediaSource (MSE) dan tidak dapat dibaca langsung melalui fetch. Putar atau muat ulang video untuk menangkap aliran jaringan." },
+  "errBlobUnavailable": { "message": "Tidak dapat membaca video blob: ini dari tab (mungkin telah dicabut atau dilepas)." }
 }

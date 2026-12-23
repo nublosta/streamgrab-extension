@@ -130,5 +130,8 @@
   "badgeMetaStream": { "message": "Meta Video" },
   "metaTracksAv": { "message": "Video + Audio" },
   "metaTracksVideo": { "message": "Video only" },
-  "metaTracksTooltip": { "message": "Tracks" }
+  "metaTracksTooltip": { "message": "Tracks" },
+  "badgeBlobVideo": { "message": "Blob Video" },
+  "errBlobMse": { "message": "This blob: video uses MediaSource (MSE) and cannot be read directly via fetch. Play or reload the video to capture its network stream instead." },
+  "errBlobUnavailable": { "message": "Could not read this blob: video from the tab (it may have been revoked or unloaded)." }
 }

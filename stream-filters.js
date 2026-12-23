@@ -180,28 +180,57 @@ export function getStreamBadge(kind) {
     case 'meta': return { label: t('badgeMetaStream', undefined, 'Meta Video'), className: 'bg-sky-500/15 text-sky-300' };
     case 'mp4': return { label: 'MP4', className: 'bg-violet-500/15 text-violet-300' };
     case 'webm': return { label: 'WEBM', className: 'bg-violet-500/15 text-violet-300' };
+    case 'blob': return { label: t('badgeBlobVideo', undefined, 'Blob Video'), className: 'bg-amber-500/15 text-amber-300' };
     default: return { label: String(kind || 'stream').toUpperCase(), className: 'bg-violet-500/15 text-violet-300' };
   }
 }
 
-const KIND_RANK = { 'vimeo-player': 0, hls: 1, dash: 2, vimeo: 3, meta: 4, mp4: 5, webm: 6 };
+const KIND_RANK = { 'vimeo-player': 0, hls: 1, dash: 2, vimeo: 3, meta: 4, mp4: 5, webm: 6, blob: 7 };
 const isMasterLike = (url) => {
   try { return /(master|playlist|index)/i.test(new URL(url).pathname); } catch { return false; }
 };
 
-/** Manifests first, then progressive files; stable by detection time. */
+/** Manifests first, then progressive files, then blob videos; visible/playing blob sorts first within blob group. */
 export function sortStreams(streams) {
   return [...streams].sort((a, b) => {
-    const ra = KIND_RANK[a.kind] ?? 7;
-    const rb = KIND_RANK[b.kind] ?? 7;
+    const ra = KIND_RANK[a.kind] ?? 8;
+    const rb = KIND_RANK[b.kind] ?? 8;
     if (ra !== rb) return ra - rb;
     if (a.kind === 'hls' && b.kind === 'hls') {
       const ma = isMasterLike(a.url);
       const mb = isMasterLike(b.url);
       if (ma !== mb) return ma ? -1 : 1;
     }
+    if (a.kind === 'blob' && b.kind === 'blob' && !!a.blobPreferred !== !!b.blobPreferred) {
+      return a.blobPreferred ? -1 : 1;
+    }
     return (a.detectedAt ?? 0) - (b.detectedAt ?? 0);
   });
+}
+
+/** Infer a safe file extension from a fetched Blob's MIME type. */
+export function inferBlobExtension(mimeType) {
+  const ct = normType(mimeType);
+  if (ct === 'video/webm' || ct === 'audio/webm') return 'webm';
+  if (ct === 'video/ogg' || ct === 'audio/ogg') return 'ogv';
+  if (ct === 'video/quicktime') return 'mov';
+  if (ct === 'video/x-matroska') return 'mkv';
+  return 'mp4';
+}
+
+/** Format lightweight resolution/duration metadata for a detected blob: video. */
+export function formatBlobMeta({ width, height, duration } = {}) {
+  const parts = [];
+  if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
+    parts.push(`${Math.round(width)}×${Math.round(height)}`);
+  }
+  if (Number.isFinite(duration) && duration > 0) {
+    const s = Math.round(duration);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    parts.push(`${m}:${String(r).padStart(2, '0')}`);
+  }
+  return parts.length ? parts.join(' · ') : null;
 }
 
 // --- Meta / Threads / Instagram / Facebook MSE chunk-stream helpers ---

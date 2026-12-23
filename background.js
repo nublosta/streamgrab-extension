@@ -57,6 +57,11 @@ function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
         }
         existing.dedupeKey = dedupeKey;
         if (extra.fileSize != null) existing.fileSize = extra.fileSize;
+        if (extra.frameId != null) existing.frameId = extra.frameId;
+        if (extra.width != null) existing.width = extra.width;
+        if (extra.height != null) existing.height = extra.height;
+        if (extra.duration != null) existing.duration = extra.duration;
+        if (extra.blobPreferred != null) existing.blobPreferred = extra.blobPreferred;
         if (pageTitle) existing.pageTitle = stripLeadingNotificationCount(pageTitle);
         if (extra.tabUrl && !existing.tabUrl) existing.tabUrl = extra.tabUrl;
       } else {
@@ -70,6 +75,11 @@ function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
           tabUrl: extra.tabUrl,
           headers,
           fileSize: extra.fileSize ?? null,
+          ...(extra.frameId != null ? { frameId: extra.frameId } : {}),
+          ...(extra.width != null ? { width: extra.width } : {}),
+          ...(extra.height != null ? { height: extra.height } : {}),
+          ...(extra.duration != null ? { duration: extra.duration } : {}),
+          ...(extra.blobPreferred != null ? { blobPreferred: extra.blobPreferred } : {}),
           detectedAt: Date.now(),
           ...(pageTitle ? { pageTitle: stripLeadingNotificationCount(pageTitle) } : {}),
         });
@@ -237,11 +247,20 @@ async function ensureOffscreen() {
 }
 
 const blobByDownload = new Map();
+const tabBlobByDownload = new Map(); // downloadId -> { tabId, frameId, blobUrl }
 chrome.downloads.onChanged.addListener((delta) => {
-  if (delta.state && delta.state.current !== 'in_progress' && blobByDownload.has(delta.id)) {
-    const blobUrl = blobByDownload.get(delta.id);
-    blobByDownload.delete(delta.id);
-    chrome.runtime.sendMessage({ type: 'revoke', blobUrl }).catch(() => {});
+  if (delta.state && delta.state.current !== 'in_progress') {
+    if (blobByDownload.has(delta.id)) {
+      const blobUrl = blobByDownload.get(delta.id);
+      blobByDownload.delete(delta.id);
+      chrome.runtime.sendMessage({ type: 'revoke', blobUrl }).catch(() => {});
+    }
+    if (tabBlobByDownload.has(delta.id)) {
+      const info = tabBlobByDownload.get(delta.id);
+      tabBlobByDownload.delete(delta.id);
+      const opts = typeof info.frameId === 'number' ? { frameId: info.frameId } : undefined;
+      chrome.tabs.sendMessage(info.tabId, { type: 'sg-revoke-blob', blobUrl: info.blobUrl }, opts).catch(() => {});
+    }
   }
 });
 
@@ -691,6 +710,40 @@ async function revealLog(path) {
   });
 }
 
+async function startBlobDownload({ tabId, frameId, url, filename, jobKey }) {
+  const key = jobKey || makeNativeJobKey(url, 'blob');
+  if (typeof tabId !== 'number' || tabId < 0 || typeof url !== 'string' || !url.startsWith('blob:')) {
+    await setNativeJob(key, { status: 'error', tier: 'blob', reason: 'blob-unavailable', message: 'Invalid blob: video target' });
+    return;
+  }
+  await setNativeJob(key, { status: 'starting', tier: 'blob' });
+  try {
+    const opts = typeof frameId === 'number' ? { frameId } : undefined;
+    const res = await chrome.tabs.sendMessage(tabId, { type: 'sg-download-blob', url, filename }, opts);
+    if (res?.ok) {
+      await setNativeJob(key, {
+        status: 'completed',
+        tier: 'blob',
+        filename: res.filename || filename,
+      });
+    } else {
+      await setNativeJob(key, {
+        status: 'error',
+        tier: 'blob',
+        reason: res?.reason || 'blob-unavailable',
+        message: res?.message || t('errBlobUnavailable', undefined, 'Could not read this blob: video from the tab.'),
+      });
+    }
+  } catch (err) {
+    await setNativeJob(key, {
+      status: 'error',
+      tier: 'blob',
+      reason: 'blob-unavailable',
+      message: String(err?.message || err),
+    });
+  }
+}
+
 async function cancelNativeDownload({ url, quality, jobKey: rawKey }) {
   const jobKey = rawKey || makeNativeJobKey(url, quality);
   const entry = activeNativePorts.get(jobKey);
@@ -725,6 +778,46 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           }
         }
         return sendResponse({ ok: true });
+      }
+      case 'blob-found': {
+        if (sender.tab?.id != null && Array.isArray(msg.items)) {
+          const tabUrl = sender.tab.url ?? sender.url;
+          for (const item of msg.items) {
+            if (typeof item?.url !== 'string' || !item.url.startsWith('blob:')) continue;
+            addStream(sender.tab.id, item.url, {}, msg.title, 'blob', {
+              tabUrl,
+              frameId: sender.frameId,
+              width: item.width ?? null,
+              height: item.height ?? null,
+              duration: item.duration ?? null,
+              blobPreferred: !!item.blobPreferred,
+            });
+          }
+        }
+        return sendResponse({ ok: true });
+      }
+      case 'blob-download':
+        await startBlobDownload(msg);
+        return sendResponse({ ok: true });
+      case 'download-tab-blob': {
+        // Attempt chrome.downloads directly on the tab's temporary object URL;
+        // if Chromium rejects cross-partition blob: URLs, content.js falls back to <a download>.
+        if (typeof msg.blobUrl !== 'string' || !msg.blobUrl.startsWith('blob:')) {
+          return sendResponse({ ok: false, error: 'Invalid blob URL' });
+        }
+        try {
+          const id = await chrome.downloads.download({
+            url: msg.blobUrl,
+            filename: sanitizeFilename(msg.filename || 'video.mp4'),
+            saveAs: false,
+          });
+          if (sender.tab?.id != null) {
+            tabBlobByDownload.set(id, { tabId: sender.tab.id, frameId: sender.frameId, blobUrl: msg.blobUrl });
+          }
+          return sendResponse({ ok: true, downloadId: id });
+        } catch (err) {
+          return sendResponse({ ok: false, error: String(err?.message || err) });
+        }
       }
       case 'probe-native':
         return sendResponse(await probeNativeCapabilities());
