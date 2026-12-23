@@ -1,150 +1,425 @@
 {
-  "extName": { "message": "StreamGrab — Descargador de HLS, DASH y MP4" },
-  "extDescription": { "message": "Detecta HLS sin DRM, MPEG-DASH, videos de Vimeo y MP4/WebM directos; admite descargas multihilo con aria2c/navegador y yt-dlp." },
-  "popupTitle": { "message": "StreamGrab" },
+  "extName": {
+    "message": "StreamGrab — Descargador de HLS, DASH y MP4"
+  },
+  "extDescription": {
+    "message": "Detecta HLS sin DRM, MPEG-DASH, videos de Vimeo y MP4/WebM directos; admite descargas multihilo con aria2c/navegador y yt-dlp."
+  },
+  "popupTitle": {
+    "message": "StreamGrab"
+  },
   "foundCount": {
     "message": "$COUNT$ encontrados",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "clearBtn": { "message": "limpiar" },
-  "settingsTooltip": { "message": "Ajustes de descarga" },
-  "mp4ModeLabel": { "message": "Modo MP4" },
-  "mp4ModeAuto": { "message": "Auto (aria2c → Multi → Estándar)" },
-  "mp4ModeBrowser": { "message": "Multihilo en navegador" },
-  "mp4ModeStandard": { "message": "Estándar (1 hilo)" },
-  "aria2cReady": { "message": "aria2c listo" },
-  "aria2cUnavailable": { "message": "aria2c inactivo" },
-  "emptyState": { "message": "Aún no se detectaron transmisiones. Reproduce el video y vuelve a abrir esta ventana." },
-  "defaultVideoTitle": { "message": "video" },
-  "badgeVimeoPlayer": { "message": "Reproductor Vimeo" },
-  "badgeVimeoMaster": { "message": "Maestro Vimeo" },
-  "badgeHlsStream": { "message": "Flujo HLS" },
-  "badgeDashManifest": { "message": "Manifiesto DASH" },
+  "clearBtn": {
+    "message": "limpiar"
+  },
+  "settingsTooltip": {
+    "message": "Ajustes de descarga"
+  },
+  "mp4ModeLabel": {
+    "message": "Modo MP4"
+  },
+  "mp4ModeAuto": {
+    "message": "Auto (aria2c → Multi → Estándar)"
+  },
+  "mp4ModeBrowser": {
+    "message": "Multihilo en navegador"
+  },
+  "mp4ModeStandard": {
+    "message": "Estándar (1 hilo)"
+  },
+  "aria2cReady": {
+    "message": "aria2c listo"
+  },
+  "aria2cUnavailable": {
+    "message": "aria2c inactivo"
+  },
+  "emptyState": {
+    "message": "Aún no se detectaron transmisiones. Reproduce el video y vuelve a abrir esta ventana."
+  },
+  "defaultVideoTitle": {
+    "message": "video"
+  },
+  "badgeVimeoPlayer": {
+    "message": "Reproductor Vimeo"
+  },
+  "badgeVimeoMaster": {
+    "message": "Maestro Vimeo"
+  },
+  "badgeHlsStream": {
+    "message": "Flujo HLS"
+  },
+  "badgeDashManifest": {
+    "message": "Manifiesto DASH"
+  },
   "metaQualities": {
     "message": "$COUNT$ calidades",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "metaSegments": {
     "message": "$COUNT$ segs",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "metaLive": { "message": "EN VIVO" },
-  "qualityTooltip": { "message": "Calidad" },
-  "qualityBest": { "message": "Mejor" },
-  "qualityAudio": { "message": "Solo audio" },
-  "drmProtectedPrefix": { "message": "🔒 Protegido con DRM - No se puede descargar" },
-  "btnDownload": { "message": "Descargar" },
+  "metaLive": {
+    "message": "EN VIVO"
+  },
+  "qualityTooltip": {
+    "message": "Calidad"
+  },
+  "qualityBest": {
+    "message": "Mejor"
+  },
+  "qualityAudio": {
+    "message": "Solo audio"
+  },
+  "drmProtectedPrefix": {
+    "message": "🔒 Protegido con DRM - No se puede descargar"
+  },
+  "btnDownload": {
+    "message": "Descargar"
+  },
   "btnDownloadFormat": {
     "message": "Descargar $FORMAT$",
-    "placeholders": { "format": { "content": "$1" } }
+    "placeholders": {
+      "format": {
+        "content": "$1"
+      }
+    }
   },
-  "btnStarting": { "message": "Iniciando…" },
-  "btnDownloading": { "message": "Descargando…" },
+  "btnStarting": {
+    "message": "Iniciando…"
+  },
+  "btnDownloading": {
+    "message": "Descargando…"
+  },
   "btnDownloadingPct": {
     "message": "Descargando $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
-  "btnMerging": { "message": "Combinando…" },
-  "btnCancel": { "message": "Cancelar" },
-  "btnCopyYtDlp": { "message": "Copiar cmd yt-dlp" },
-  "btnCopiedCmd": { "message": "Copiado ✓" },
-  "statusStarting": { "message": "Iniciando…" },
-  "statusProbing": { "message": "Comprobando soporte Range…" },
-  "statusDownloading": { "message": "Descargando…" },
+  "btnMerging": {
+    "message": "Combinando…"
+  },
+  "btnCancel": {
+    "message": "Cancelar"
+  },
+  "btnCopyYtDlp": {
+    "message": "Copiar cmd yt-dlp"
+  },
+  "btnCopiedCmd": {
+    "message": "Copiado ✓"
+  },
+  "statusStarting": {
+    "message": "Iniciando…"
+  },
+  "statusProbing": {
+    "message": "Comprobando soporte Range…"
+  },
+  "statusDownloading": {
+    "message": "Descargando…"
+  },
   "statusDownloadingPct": {
     "message": "Descargando $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
   "statusDownloadingEta": {
     "message": "Descargando $PCT$% · $ETA$",
-    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      },
+      "eta": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaSeconds": {
     "message": "~$SEC$s rest.",
-    "placeholders": { "sec": { "content": "$1" } }
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutes": {
     "message": "~$MIN$m rest.",
-    "placeholders": { "min": { "content": "$1" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutesSeconds": {
     "message": "~$MIN$m $SEC$s rest.",
-    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaHours": {
     "message": "~$HR$h rest.",
-    "placeholders": { "hr": { "content": "$1" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaHoursMinutes": {
     "message": "~$HR$h $MIN$m rest.",
-    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaRaw": {
     "message": "~$RAW$ rest.",
-    "placeholders": { "raw": { "content": "$1" } }
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
   },
-  "statusMerging": { "message": "Combinando video y audio…" },
-  "statusSavedDownloads": { "message": "Guardado en Descargas" },
-  "statusSavedFile": { "message": "Guardado en disco" },
-  "statusAlreadyDownloads": { "message": "Ya está en Descargas" },
-  "statusCancelled": { "message": "Cancelado" },
-  "statusFallbackStandard": { "message": "Descarga estándar del navegador iniciada" },
-  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusMerging": {
+    "message": "Combinando video y audio…"
+  },
+  "statusSavedDownloads": {
+    "message": "Guardado en Descargas"
+  },
+  "statusSavedFile": {
+    "message": "Guardado en disco"
+  },
+  "statusAlreadyDownloads": {
+    "message": "Ya está en Descargas"
+  },
+  "statusCancelled": {
+    "message": "Cancelado"
+  },
+  "statusFallbackStandard": {
+    "message": "Descarga estándar del navegador iniciada"
+  },
+  "statusTierAria2c": {
+    "message": "aria2c ×8"
+  },
   "statusTierBrowserMt": {
     "message": "Navegador ×$THREADS$",
-    "placeholders": { "threads": { "content": "$1" } }
+    "placeholders": {
+      "threads": {
+        "content": "$1"
+      }
+    }
   },
-  "errNativeNotInstalled": { "message": "Host nativo no registrado. Ejecuta native-host\\install.bat con tu ID de extensión y recarga." },
-  "errNativeDisconnected": { "message": "El host nativo se desconectó inesperadamente." },
-  "errDownloadFailed": { "message": "Error al descargar" },
-  "transferTitle": { "message": "StreamGrab — Descarga multihilo" },
-  "transferHeading": { "message": "MP4 multihilo en navegador" },
-  "transferReadyHint": { "message": "Haz clic abajo para elegir dónde guardar e iniciar la transferencia en paralelo." },
-  "transferChooseSaveBtn": { "message": "Elegir ubicación e iniciar" },
-  "transferMissingJob": { "message": "Tarea de transferencia no encontrada o expirada." },
-  "transferCloseBtn": { "message": "Cerrar" },
-  "transferFallbackBtn": { "message": "Usar descarga estándar" },
+  "errNativeNotInstalled": {
+    "message": "Host nativo no registrado. Ejecuta native-host\\install.bat con tu ID de extensión y recarga."
+  },
+  "errNativeDisconnected": {
+    "message": "El host nativo se desconectó inesperadamente."
+  },
+  "errDownloadFailed": {
+    "message": "Error al descargar"
+  },
+  "transferTitle": {
+    "message": "StreamGrab — Descarga multihilo"
+  },
+  "transferHeading": {
+    "message": "MP4 multihilo en navegador"
+  },
+  "transferReadyHint": {
+    "message": "Haz clic abajo para elegir dónde guardar e iniciar la transferencia en paralelo."
+  },
+  "transferChooseSaveBtn": {
+    "message": "Elegir ubicación e iniciar"
+  },
+  "transferMissingJob": {
+    "message": "Tarea de transferencia no encontrada o expirada."
+  },
+  "transferCloseBtn": {
+    "message": "Cerrar"
+  },
+  "transferFallbackBtn": {
+    "message": "Usar descarga estándar"
+  },
   "errHttpDenied": {
     "message": "Acceso denegado (HTTP $CODE$) — el enlace o las cookies pueden haber expirado.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpNotFound": {
     "message": "Medio no encontrado (HTTP $CODE$) — el enlace puede haber expirado.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpStatus": {
     "message": "El servidor devolvió HTTP $CODE$.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
-  "errRangeUnsupported": { "message": "El servidor rechazó las solicitudes por rangos de bytes." },
-  "errTimeout": { "message": "Tiempo de espera de conexión agotado." },
-  "errNetwork": { "message": "Error de conexión de red." },
-  "errDns": { "message": "No se pudo resolver el host multimedia." },
-  "errDiskFull": { "message": "No hay suficiente espacio en disco en Descargas." },
-  "errAria2cGeneric": { "message": "Falló la descarga con aria2c." },
-  "errFfmpegNotFound": { "message": "ffmpeg no encontrado. Coloca ffmpeg.exe en la carpeta de StreamGrab o en PATH para unir video y audio." },
-  "errMuxFailed": { "message": "No se pudo unir video y audio con ffmpeg." },
-  "btnShowLog": { "message": "Ver registro" },
-  "btnCopyLog": { "message": "Copiar registro" },
-  "btnCopiedLog": { "message": "Registro copiado ✓" },
-  "badgeMetaStream": { "message": "Meta Video" },
-  "metaTracksAv": { "message": "Video + Audio" },
-  "metaTracksVideo": { "message": "Solo video" },
-  "metaTracksTooltip": { "message": "Pistas" },
-  "badgeBlobVideo": { "message": "Blob Video" },
-  "errBlobMse": { "message": "Este video blob: usa MediaSource (MSE) y no se puede leer directamente mediante fetch. Reproduce o recarga el video para capturar su flujo de red." },
-  "errBlobUnavailable": { "message": "No se pudo leer este video blob: desde la pestaña (puede haber sido revocado o descargado)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" },
-  "depsHeading": { "message": "Dependencias" },
-  "depsRefreshTooltip": { "message": "Actualizar estado de dependencias" },
-  "depsChecking": { "message": "Comprobando…" },
-  "depsMissing": { "message": "Falta" },
-  "depsBtnInstall": { "message": "Instalar" },
-  "depsBtnUpdate": { "message": "Actualizar" },
-  "depsInstalling": { "message": "Instalando…" },
-  "depsUpdating": { "message": "Actualizando…" },
-  "depsInstalled": { "message": "Instalado" },
-  "depsUpdated": { "message": "Actualizado" },
-  "depsUpToDate": { "message": "Al día" },
-  "depsWingetMissing": { "message": "winget no está disponible. Instala App Installer desde Microsoft Store." }
+  "errRangeUnsupported": {
+    "message": "El servidor rechazó las solicitudes por rangos de bytes."
+  },
+  "errTimeout": {
+    "message": "Tiempo de espera de conexión agotado."
+  },
+  "errNetwork": {
+    "message": "Error de conexión de red."
+  },
+  "errDns": {
+    "message": "No se pudo resolver el host multimedia."
+  },
+  "errDiskFull": {
+    "message": "No hay suficiente espacio en disco en Descargas."
+  },
+  "errAria2cGeneric": {
+    "message": "Falló la descarga con aria2c."
+  },
+  "errFfmpegNotFound": {
+    "message": "ffmpeg no encontrado. Coloca ffmpeg.exe en la carpeta de StreamGrab o en PATH para unir video y audio."
+  },
+  "errMuxFailed": {
+    "message": "No se pudo unir video y audio con ffmpeg."
+  },
+  "btnShowLog": {
+    "message": "Ver registro"
+  },
+  "btnCopyLog": {
+    "message": "Copiar registro"
+  },
+  "btnCopiedLog": {
+    "message": "Registro copiado ✓"
+  },
+  "badgeMetaStream": {
+    "message": "Meta Video"
+  },
+  "metaTracksAv": {
+    "message": "Video + Audio"
+  },
+  "metaTracksVideo": {
+    "message": "Solo video"
+  },
+  "metaTracksTooltip": {
+    "message": "Pistas"
+  },
+  "badgeBlobVideo": {
+    "message": "Blob Video"
+  },
+  "errBlobMse": {
+    "message": "Este video blob: usa MediaSource (MSE) y no se puede leer directamente mediante fetch. Reproduce o recarga el video para capturar su flujo de red."
+  },
+  "errBlobUnavailable": {
+    "message": "No se pudo leer este video blob: desde la pestaña (puede haber sido revocado o descargado)."
+  },
+  "badgeTikTokVideo": {
+    "message": "TikTok Video"
+  },
+  "depsHeading": {
+    "message": "Dependencias"
+  },
+  "depsRefreshTooltip": {
+    "message": "Actualizar estado de dependencias"
+  },
+  "depsChecking": {
+    "message": "Comprobando…"
+  },
+  "depsMissing": {
+    "message": "Falta"
+  },
+  "depsBtnInstall": {
+    "message": "Instalar"
+  },
+  "depsBtnUpdate": {
+    "message": "Actualizar"
+  },
+  "depsInstalling": {
+    "message": "Instalando…"
+  },
+  "depsUpdating": {
+    "message": "Actualizando…"
+  },
+  "depsInstalled": {
+    "message": "Instalado"
+  },
+  "depsUpdated": {
+    "message": "Actualizado"
+  },
+  "depsUpToDate": {
+    "message": "Al día"
+  },
+  "depsWingetMissing": {
+    "message": "winget no está disponible. Instala App Installer desde Microsoft Store."
+  },
+  "btnDownloadInYtSniper": {
+    "message": "Descargar en YT-Sniper"
+  },
+  "btnOpeningYtSniper": {
+    "message": "Abriendo YT-Sniper…"
+  },
+  "statusSentToYtSniper": {
+    "message": "Enviado a YT-Sniper"
+  },
+  "errBridgeMissing": {
+    "message": "No se encontró bridge.json de YT-Sniper. Abre YT-Sniper una vez para registrarlo."
+  },
+  "errBridgeInvalid": {
+    "message": "El archivo bridge.json de YT-Sniper no es válido. Abre YT-Sniper y haz clic en Actualizar puente."
+  },
+  "errBridgeExeMissing": {
+    "message": "No se encontró el ejecutable de YT-Sniper en la ruta registrada. Abre YT-Sniper y haz clic en Actualizar puente."
+  },
+  "errBridgeStreamGrabOutdated": {
+    "message": "StreamGrab está desactualizado. Actualiza a v$MIN$ o superior para usar YT-Sniper.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "errBridgeIncompatible": {
+    "message": "Las versiones del puente de YT-Sniper y StreamGrab son incompatibles. Actualiza ambas aplicaciones."
+  },
+  "errBridgeInvalidUrl": {
+    "message": "Esta URL de YouTube no se puede enviar a YT-Sniper."
+  },
+  "errBridgeLaunchFailed": {
+    "message": "No se pudo iniciar YT-Sniper."
+  },
+  "linkGetOnGitHub": {
+    "message": "Consíguelo en GitHub"
+  }
 }

@@ -9,11 +9,16 @@ import {
   formatBlobMeta,
   inferBlobExtension,
   isManifestKind,
+  isMetaPageUrl,
   isTikTokVideoUrl,
+  isYouTubePageUrl,
   QUALITY_OPTIONS,
   normalizeQuality,
   makeNativeJobKey,
   getQualityFlags,
+  classifyYouTubeRoute,
+  isSupportedYouTubeRoute,
+  formatYtCollectionBadge,
 } from '../stream-filters.js';
 
 let fails = 0;
@@ -127,11 +132,54 @@ ok(buildDedupeKey(TT + '?a=1', 'tiktok-video') === buildDedupeKey('https://tikto
 ok(sortStreams([{ id: 'b', kind: 'blob' }, { id: 'm', kind: 'mp4' }, { id: 't', kind: 'tiktok-video' }]).map((s) => s.id).join(',') === 't,m,b', 'tiktok sorts ahead of mp4/blob');
 ok(/if \(isTikTokVideo\(location\.href\)\) return;/.test(cs), 'content.js skips scanBlobs on TikTok video pages');
 
+// 9. SG-1 YouTube route whitelist, .ytCoreImageHost badge, and content.js handler
+ok(classifyYouTubeRoute('https://www.youtube.com/watch?v=dQw4w9WgXcQ')?.kind === 'single', 'yt watch single');
+ok(classifyYouTubeRoute('https://youtu.be/dQw4w9WgXcQ')?.kind === 'single', 'youtu.be single');
+ok(classifyYouTubeRoute('https://www.youtube.com/shorts/abcDEF12')?.kind === 'single', 'yt shorts single');
+ok(classifyYouTubeRoute('https://www.youtube.com/live/abcDEF12')?.kind === 'single', 'yt live single');
+ok(classifyYouTubeRoute('https://www.youtube.com/embed/abcDEF12')?.kind === 'single', 'yt embed single');
+ok(classifyYouTubeRoute('https://www.youtube.com/clip/Ugkx12345')?.kind === 'single', 'yt clip single');
+ok(classifyYouTubeRoute('https://www.youtube.com/playlist?list=PL123456')?.isCollection === true, 'yt playlist collection');
+ok(classifyYouTubeRoute('https://www.youtube.com/show/VL123456')?.kind === 'show', 'yt show collection');
+ok(classifyYouTubeRoute('https://www.youtube.com/@mkbhd')?.kind === 'channel', 'yt @handle collection');
+ok(classifyYouTubeRoute('https://www.youtube.com/@mkbhd/videos')?.kind === 'channel', 'yt @handle/videos');
+ok(classifyYouTubeRoute('https://www.youtube.com/@mkbhd/shorts')?.kind === 'channel', 'yt @handle/shorts');
+ok(classifyYouTubeRoute('https://www.youtube.com/@mkbhd/streams')?.kind === 'channel', 'yt @handle/streams');
+ok(!isSupportedYouTubeRoute('https://www.youtube.com/'), 'yt home rejected');
+ok(!isSupportedYouTubeRoute('https://www.youtube.com/results?search_query=test'), 'yt search rejected');
+ok(!isSupportedYouTubeRoute('https://www.youtube.com/feed/subscriptions'), 'yt feed rejected');
+ok(!isSupportedYouTubeRoute('https://www.youtube.com/@mkbhd/playlists'), 'yt @handle/playlists rejected');
+ok(!isSupportedYouTubeRoute('https://vimeo.com/12345'), 'non-youtube rejected');
+ok(formatYtCollectionBadge(0) === '1', 'badge 0 -> 1 fallback');
+ok(formatYtCollectionBadge(12) === '12', 'badge 12 -> 12');
+ok(formatYtCollectionBadge(49) === '49', 'badge 49 -> 49');
+ok(formatYtCollectionBadge(50) === '50', 'badge 50 -> 50');
+ok(formatYtCollectionBadge(51) === '50+', 'badge 51 -> 50+');
+ok(formatYtCollectionBadge(120) === '50+', 'badge 120 -> 50+');
+ok(/sg-yt-count/.test(cs) && /badge-shape\.ytBadgeShapeThumbnailBadge/.test(cs) && /\.ytBadgeShapeText/.test(cs), 'content.js counts thumbnail duration badge-shape elements');
+ok(!cs.includes('ytCoreImageHost') && !readText('../background.js').includes('ytCoreImageHost') && !readText('../index.js').includes('ytCoreImageHost'), 'no ytCoreImageHost references remain');
+ok(/yt-badge-sync/.test(cs), 'content.js reports yt-badge-sync');
+
+// 10. Meta/Threads page blob suppression (Telegram Web unaffected)
+ok(isMetaPageUrl('https://www.threads.com/@user/post/1'), 'threads.com is Meta page');
+ok(isMetaPageUrl('https://threads.net/@user'), 'threads.net is Meta page');
+ok(isMetaPageUrl('https://www.instagram.com/reel/abc/'), 'instagram.com is Meta page');
+ok(isMetaPageUrl('https://www.facebook.com/watch/'), 'facebook.com is Meta page');
+ok(!isMetaPageUrl('https://web.telegram.org/k/'), 'telegram web is not Meta page');
+ok(!isMetaPageUrl('https://example.com/'), 'example.com is not Meta page');
+ok(/isMetaPage\(location\.href\)/.test(cs), 'content.js skips scanBlobs on Meta pages');
+ok(isYouTubePageUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'youtube watch is YouTube page');
+ok(isYouTubePageUrl('https://www.youtube.com/playlist?list=PL123'), 'youtube playlist is YouTube page');
+ok(isYouTubePageUrl('https://youtu.be/dQw4w9WgXcQ'), 'youtu.be is YouTube page');
+ok(!isYouTubePageUrl('https://web.telegram.org/k/'), 'telegram web is not YouTube page');
+ok(/if \(YT_PAGE_HOST_RE\.test\(location\.hostname\)\) return;/.test(cs), 'content.js skips scanBlobs on YouTube pages');
+ok(!readText('../index.js').includes('sg-yts-badge'), 'sg-yts-badge removed from YT-Sniper button');
+
 const css = readText('../assets/index-FPc2ogcP.css');
 const tail = readText('../index.js').split('function sgQualitySelect')[1];
 const classes = new Set();
 for (const m of tail.matchAll(/className:`([^`]*)`/g)) for (const c of m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)) if (c) classes.add(c);
-for (const b of ['bg-sky-500/15', 'text-sky-300', 'bg-amber-500/15', 'text-amber-300', 'bg-emerald-500/15', 'text-emerald-300', 'bg-violet-500/15', 'text-violet-300', 'sg-settings-bar', 'sg-badge-dim']) classes.add(b);
+for (const b of ['bg-sky-500/15', 'text-sky-300', 'bg-amber-500/15', 'text-amber-300', 'bg-emerald-500/15', 'text-emerald-300', 'bg-violet-500/15', 'text-violet-300', 'sg-settings-bar', 'sg-badge-dim', 'sg-yts-card', 'sg-yts-btn', 'sg-yts-badge', 'sg-yts-link-row', 'sg-yts-link', 'sg-yts-ok']) classes.add(b);
 for (const c of classes) {
   if (c.includes('$')) continue;
   const esc = c.replace(/([\/\.\:\[\]\(\)%])/g, '\\$1');

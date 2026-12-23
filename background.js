@@ -1,13 +1,17 @@
 import {
   buildDedupeKey,
+  classifyYouTubeRoute,
   detectManifestKind,
   detectMetaMediaTrack,
   detectProgressiveExtension,
   evaluateProgressiveMedia,
+  formatYtCollectionBadge,
   isFragmentedMediaUrl,
   isManifestKind,
+  isMetaPageUrl,
   isTikTokVideoUrl,
   isVimeoCdnJsonUrl,
+  isYouTubePageUrl,
   makeMetaJobKey,
   makeNativeJobKey,
   mergeMetaTrack,
@@ -48,7 +52,7 @@ function addStream(tabId, rawUrl, headers = {}, pageTitle, kind, extra = {}) {
         list = list.filter((s) => !(s.kind === 'vimeo' && isVimeoCdnJsonUrl(s.url)));
       }
       // On TikTok video pages, suppress MSE blob: entries and keep only the current video card.
-      if (kind === 'blob' && list.some((s) => s.kind === 'tiktok-video')) return;
+      if (kind === 'blob' && (list.some((s) => s.kind === 'tiktok-video' || s.kind === 'meta') || isMetaPageUrl(extra.tabUrl) || isYouTubePageUrl(extra.tabUrl))) return;
       if (kind === 'tiktok-video') {
         list = list.filter((s) => s.kind !== 'blob' && (s.kind !== 'tiktok-video' || s.dedupeKey === dedupeKey));
       }
@@ -110,7 +114,8 @@ function addMetaTrack(tabId, track, headers = {}) {
         } catch { /* ignore */ }
       }
       const list = await loadStreams(tabId);
-      const { list: nextList } = mergeMetaTrack(list, { ...track, headers, tabUrl });
+      const cleaned = list.filter((s) => s.kind !== 'blob');
+      const { list: nextList } = mergeMetaTrack(cleaned, { ...track, headers, tabUrl });
       await chrome.storage.session.set({ [streamsKey(tabId)]: nextList });
       chrome.action.setBadgeText({ tabId, text: String(nextList.length) });
       chrome.action.setBadgeBackgroundColor({ tabId, color: '#10b981' });
@@ -202,11 +207,67 @@ chrome.webRequest.onErrorOccurred.addListener((details) => {
   pendingHeaders.delete(details.requestId);
 }, filter);
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+async function syncYouTubeBadge(tabId, url, knownCount = null) {
+  if (typeof tabId !== 'number' || tabId < 0) return;
+  const ytRoute = classifyYouTubeRoute(url);
+  if (ytRoute) {
+    let text = '1';
+    if (ytRoute.isCollection) {
+      let count = knownCount;
+      if (count == null) {
+        try {
+          const res = await chrome.tabs.sendMessage(tabId, { type: 'sg-yt-count' }, { frameId: 0 });
+          if (res?.ok) count = Number(res.count);
+        } catch {
+          count = null;
+        }
+        if (count == null) {
+          try {
+            const injected = await chrome.scripting?.executeScript?.({
+              target: { tabId },
+              func: () => {
+                const root = document.querySelector('ytd-page-manager') || document;
+                const nodes = root.querySelectorAll('badge-shape.ytBadgeShapeThumbnailBadge');
+                let n = 0;
+                for (const el of nodes) {
+                  if (el.closest('[hidden]') || !el.getClientRects().length) continue;
+                  const txt = (el.querySelector('.ytBadgeShapeText')?.textContent || el.textContent || '').trim();
+                  if (/^\d{1,3}(?::\d{2}){1,2}$/.test(txt)) n++;
+                }
+                return n;
+              },
+            });
+            count = typeof injected?.[0]?.result === 'number' ? injected[0].result : 0;
+          } catch {
+            count = 0;
+          }
+        }
+      }
+      text = formatYtCollectionBadge(count);
+    }
+    chrome.action.setBadgeText({ tabId, text });
+    chrome.action.setBadgeBackgroundColor({ tabId, color: '#10b981' });
+    return;
+  }
+  const list = await loadStreams(tabId);
+  chrome.action.setBadgeText({ tabId, text: list.length ? String(list.length) : '' });
+  if (list.length) chrome.action.setBadgeBackgroundColor({ tabId, color: '#10b981' });
+}
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status === 'loading' && changeInfo.url) {
     chrome.storage.session.remove(streamsKey(tabId));
     chrome.action.setBadgeText({ tabId, text: '' });
   }
+  if (changeInfo.url || changeInfo.status === 'complete') {
+    syncYouTubeBadge(tabId, changeInfo.url || tab?.url || '').catch(() => {});
+  }
+});
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  try {
+    const tb = await chrome.tabs.get(tabId);
+    await syncYouTubeBadge(tabId, tb?.url || '');
+  } catch { /* ignore */ }
 });
 chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(streamsKey(tabId)));
 
@@ -758,6 +819,51 @@ const setDepJob = (dep, state) => {
   return chrome.storage.session.set({ [depJobKey(dep)]: job });
 };
 
+async function callNativeBridge(payload, timeoutMs = 5000) {
+  return new Promise((resolve) => {
+    let port;
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { port?.disconnect(); } catch {}
+      resolve(res);
+    };
+    const timer = setTimeout(() => {
+      finish({ ok: false, code: 'LAUNCH_FAILED', message: 'Native host timed out.' });
+    }, timeoutMs);
+    try {
+      port = chrome.runtime.connectNative(NATIVE_HOST);
+    } catch (e) {
+      finish({ ok: false, code: 'NATIVE_NOT_INSTALLED', notInstalled: true, message: String(e?.message || e) });
+      return;
+    }
+    port.onMessage.addListener((m) => {
+      if (m?.ok === true) {
+        finish({ ...m, ok: true });
+      } else {
+        finish({ ...m, ok: false, code: m?.code || 'LAUNCH_FAILED', message: m?.message || 'Bridge error' });
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      const err = chrome.runtime.lastError?.message || '';
+      const notInstalled = /not found|forbidden|not installed/i.test(err);
+      finish({
+        ok: false,
+        code: notInstalled ? 'NATIVE_NOT_INSTALLED' : 'LAUNCH_FAILED',
+        notInstalled,
+        message: err || t('errNativeDisconnected', undefined, 'Native host disconnected unexpectedly.'),
+      });
+    });
+    try {
+      port.postMessage(payload);
+    } catch (e) {
+      finish({ ok: false, code: 'LAUNCH_FAILED', message: String(e?.message || e) });
+    }
+  });
+}
+
 async function checkNativeDeps() {
   return new Promise((resolve) => {
     let port;
@@ -893,7 +999,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'blob-found': {
         if (sender.tab?.id != null && Array.isArray(msg.items)) {
           const tabUrl = sender.tab.url ?? sender.url;
-          if (isTikTokVideoUrl(tabUrl)) return sendResponse({ ok: true });
+          if (isTikTokVideoUrl(tabUrl) || isMetaPageUrl(tabUrl) || isYouTubePageUrl(tabUrl)) return sendResponse({ ok: true });
           for (const item of msg.items) {
             if (typeof item?.url !== 'string' || !item.url.startsWith('blob:')) continue;
             addStream(sender.tab.id, item.url, {}, msg.title, 'blob', {
@@ -933,6 +1039,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       case 'probe-native':
         return sendResponse(await probeNativeCapabilities());
+      case 'ytsniper-bridge-check':
+        return sendResponse(await callNativeBridge({ action: 'bridge-check' }));
+      case 'ytsniper-launch':
+        return sendResponse(await callNativeBridge({ action: 'bridge-launch', url: msg.url }));
+      case 'yt-badge-sync':
+        await syncYouTubeBadge(msg.tabId ?? sender.tab?.id, msg.url ?? sender.tab?.url ?? '', msg.count ?? null);
+        return sendResponse({ ok: true });
       case 'deps-check':
         return sendResponse(await checkNativeDeps());
       case 'deps-manage':

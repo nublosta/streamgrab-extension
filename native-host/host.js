@@ -1,18 +1,22 @@
 // StreamGrab native messaging host (Deno).
 // stdout carries ONLY length-prefixed JSON frames: never use console.log here.
+import { spawn } from 'node:child_process';
 import {
+  buildBridgeLaunchArgs,
   buildDepCommandSpec,
   buildMetaFfmpegArgs,
   DEP_PACKAGES,
   detectFfmpegPackageIdFromText,
   FFMPEG_WINGET_IDS,
   isPathInside,
+  isSafeBridgeTargetUrl,
   isUpToDateOutput,
   parseDepVersion,
   stripLeadingNotificationCount,
   stripToolNoise,
   summarizeAria2cError,
   tailText,
+  validateBridgeManifest,
 } from './host-utils.js';
 
 function fileUrlToPath(url) {
@@ -1161,6 +1165,155 @@ async function handleDepsManage(msg, env) {
   }
 }
 
+function getBridgeManifestPath() {
+  const localAppData = Deno.env.get('LOCALAPPDATA');
+  if (localAppData) return `${localAppData.replace(/[\\/]+$/, '')}\\YT-Sniper\\bridge.json`;
+  const home = Deno.env.get('USERPROFILE') || Deno.env.get('HOME') || projectRoot;
+  return `${home.replace(/[\\/]+$/, '')}\\.yt_sniper\\bridge.json`;
+}
+
+async function readStreamGrabVersion() {
+  try {
+    const raw = await Deno.readTextFile(`${projectRoot}\\manifest.json`);
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.version === 'string' ? parsed.version.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveDetachedExecutable(exePath, launchArgs) {
+  if (launchArgs.length > 0 && /\\python\.exe$/i.test(exePath)) {
+    const pythonw = exePath.replace(/python\.exe$/i, 'pythonw.exe');
+    if (await isNonEmptyFile(pythonw)) return pythonw;
+  }
+  return exePath;
+}
+
+async function readAndValidateBridge() {
+  const manifestPath = getBridgeManifestPath();
+  let rawText;
+  try {
+    rawText = await Deno.readTextFile(manifestPath);
+  } catch (err) {
+    if (err instanceof Deno.errors.NotFound) {
+      return {
+        ok: false,
+        code: 'BRIDGE_MISSING',
+        manifest_path: manifestPath,
+        message: 'YT-Sniper bridge.json was not found. Open YT-Sniper once to register the bridge.',
+      };
+    }
+    return {
+      ok: false,
+      code: 'BRIDGE_INVALID',
+      manifest_path: manifestPath,
+      message: `Could not read bridge.json: ${String(err?.message || err)}`,
+    };
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (err) {
+    return {
+      ok: false,
+      code: 'BRIDGE_INVALID',
+      manifest_path: manifestPath,
+      message: `Invalid bridge.json: ${String(err?.message || err)}`,
+    };
+  }
+
+  const sgVersion = await readStreamGrabVersion();
+  const validated = validateBridgeManifest(parsed, { streamgrabVersion: sgVersion });
+  if (!validated.ok) {
+    return { ...validated, manifest_path: manifestPath };
+  }
+
+  if (!(await isNonEmptyFile(validated.exePath))) {
+    return {
+      ok: false,
+      code: 'EXE_NOT_FOUND',
+      manifest_path: manifestPath,
+      exe_path: validated.exePath,
+      message: `YT-Sniper executable not found at ${validated.exePath}`,
+    };
+  }
+
+  return { ...validated, manifest_path: manifestPath, streamgrab_version: sgVersion };
+}
+
+async function handleBridgeCheck() {
+  const res = await readAndValidateBridge();
+  if (!res.ok) {
+    writeMessage({ status: 'error', ...res });
+    return;
+  }
+  writeMessage({
+    ok: true,
+    status: 'bridge',
+    manifest_path: res.manifest_path,
+    exe_path: res.exePath,
+    version: res.version,
+    bridge_version: res.bridgeVersion,
+    min_streamgrab_version: res.minStreamgrabVersion,
+    capabilities: res.capabilities,
+  });
+}
+
+async function handleBridgeLaunch(msg, env) {
+  const targetUrl = typeof msg?.url === 'string' ? msg.url.trim() : '';
+  if (!isSafeBridgeTargetUrl(targetUrl)) {
+    writeMessage({
+      ok: false,
+      status: 'error',
+      code: 'INVALID_URL',
+      message: 'Unsupported or invalid YouTube URL for YT-Sniper handoff.',
+    });
+    return;
+  }
+
+  const bridge = await readAndValidateBridge();
+  if (!bridge.ok) {
+    writeMessage({ status: 'error', ...bridge });
+    return;
+  }
+
+  const launchBin = await resolveDetachedExecutable(bridge.exePath, bridge.launchArgs);
+  const args = buildBridgeLaunchArgs(bridge.launchArgs, targetUrl);
+  const cwdMatch = /^(.*)[\\/][^\\/]+$/.exec(bridge.exePath);
+  const cwd = cwdMatch ? cwdMatch[1] : projectRoot;
+
+  try {
+    const child = spawn(launchBin, args, {
+      cwd,
+      env,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false,
+    });
+    await new Promise((resolve, reject) => {
+      child.once('spawn', resolve);
+      child.once('error', reject);
+    });
+    child.unref();
+    writeMessage({
+      ok: true,
+      status: 'launched',
+      pid: child.pid ?? null,
+      bridge_version: bridge.bridgeVersion,
+      ytsniper_version: bridge.version,
+    });
+  } catch (err) {
+    writeMessage({
+      ok: false,
+      status: 'error',
+      code: 'LAUNCH_FAILED',
+      message: `Failed to launch YT-Sniper: ${String(err?.message || err)}`,
+    });
+  }
+}
+
 try {
   const msg = await readMessage();
   if (msg === null) Deno.exit(0);
@@ -1175,6 +1328,10 @@ try {
       resolveBinary('ffmpeg.exe', 'ffmpeg', env, '-version'),
     ]);
     writeMessage({ status: 'capabilities', aria2c: !!aria2cBin, ytdlp: !!ytdlpBin, ffmpeg: !!ffmpegBin });
+  } else if (action === 'bridge-check') {
+    await handleBridgeCheck();
+  } else if (action === 'bridge-launch') {
+    await handleBridgeLaunch(msg, env);
   } else if (action === 'aria2c') {
     await handleAria2c(msg, env);
   } else if (action === 'meta') {

@@ -1,150 +1,425 @@
 {
-  "extName": { "message": "StreamGrab — HLS, DASH और MP4 डाउनलोडर" },
-  "extDescription": { "message": "बिना DRM वाले HLS, MPEG-DASH, Vimeo एम्बेड और सीधे MP4/WebM स्ट्रीम पहचानता है; aria2c/ब्राउज़र मल्टी-थ्रेड और yt-dlp डाउनलोड सपोर्ट करता है।" },
-  "popupTitle": { "message": "StreamGrab" },
+  "extName": {
+    "message": "StreamGrab — HLS, DASH और MP4 डाउनलोडर"
+  },
+  "extDescription": {
+    "message": "बिना DRM वाले HLS, MPEG-DASH, Vimeo एम्बेड और सीधे MP4/WebM स्ट्रीम पहचानता है; aria2c/ब्राउज़र मल्टी-थ्रेड और yt-dlp डाउनलोड सपोर्ट करता है।"
+  },
+  "popupTitle": {
+    "message": "StreamGrab"
+  },
   "foundCount": {
     "message": "$COUNT$ मिले",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "clearBtn": { "message": "साफ़ करें" },
-  "settingsTooltip": { "message": "डाउनलोड सेटिंग्स" },
-  "mp4ModeLabel": { "message": "MP4 मोड" },
-  "mp4ModeAuto": { "message": "ऑटो (aria2c → मल्टी → मानक)" },
-  "mp4ModeBrowser": { "message": "ब्राउज़र मल्टी-थ्रेड" },
-  "mp4ModeStandard": { "message": "मानक सिंगल-थ्रेड" },
-  "aria2cReady": { "message": "aria2c तैयार" },
-  "aria2cUnavailable": { "message": "aria2c अनुपलब्ध" },
-  "emptyState": { "message": "अभी तक कोई स्ट्रीम नहीं मिली। वीडियो चलाएँ, फिर यह पॉपअप फिर से खोलें।" },
-  "defaultVideoTitle": { "message": "video" },
-  "badgeVimeoPlayer": { "message": "Vimeo प्लेयर" },
-  "badgeVimeoMaster": { "message": "Vimeo मास्टर" },
-  "badgeHlsStream": { "message": "HLS स्ट्रीम" },
-  "badgeDashManifest": { "message": "DASH मेनिफेस्ट" },
+  "clearBtn": {
+    "message": "साफ़ करें"
+  },
+  "settingsTooltip": {
+    "message": "डाउनलोड सेटिंग्स"
+  },
+  "mp4ModeLabel": {
+    "message": "MP4 मोड"
+  },
+  "mp4ModeAuto": {
+    "message": "ऑटो (aria2c → मल्टी → मानक)"
+  },
+  "mp4ModeBrowser": {
+    "message": "ब्राउज़र मल्टी-थ्रेड"
+  },
+  "mp4ModeStandard": {
+    "message": "मानक सिंगल-थ्रेड"
+  },
+  "aria2cReady": {
+    "message": "aria2c तैयार"
+  },
+  "aria2cUnavailable": {
+    "message": "aria2c अनुपलब्ध"
+  },
+  "emptyState": {
+    "message": "अभी तक कोई स्ट्रीम नहीं मिली। वीडियो चलाएँ, फिर यह पॉपअप फिर से खोलें।"
+  },
+  "defaultVideoTitle": {
+    "message": "video"
+  },
+  "badgeVimeoPlayer": {
+    "message": "Vimeo प्लेयर"
+  },
+  "badgeVimeoMaster": {
+    "message": "Vimeo मास्टर"
+  },
+  "badgeHlsStream": {
+    "message": "HLS स्ट्रीम"
+  },
+  "badgeDashManifest": {
+    "message": "DASH मेनिफेस्ट"
+  },
   "metaQualities": {
     "message": "$COUNT$ क्वालिटी",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "metaSegments": {
     "message": "$COUNT$ सेगमेंट",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "metaLive": { "message": "लाइव" },
-  "qualityTooltip": { "message": "क्वालिटी" },
-  "qualityBest": { "message": "सर्वश्रेष्ठ" },
-  "qualityAudio": { "message": "केवल ऑडियो" },
-  "drmProtectedPrefix": { "message": "🔒 DRM सुरक्षित - डाउनलोड नहीं हो सकता" },
-  "btnDownload": { "message": "डाउनलोड" },
+  "metaLive": {
+    "message": "लाइव"
+  },
+  "qualityTooltip": {
+    "message": "क्वालिटी"
+  },
+  "qualityBest": {
+    "message": "सर्वश्रेष्ठ"
+  },
+  "qualityAudio": {
+    "message": "केवल ऑडियो"
+  },
+  "drmProtectedPrefix": {
+    "message": "🔒 DRM सुरक्षित - डाउनलोड नहीं हो सकता"
+  },
+  "btnDownload": {
+    "message": "डाउनलोड"
+  },
   "btnDownloadFormat": {
     "message": "$FORMAT$ डाउनलोड",
-    "placeholders": { "format": { "content": "$1" } }
+    "placeholders": {
+      "format": {
+        "content": "$1"
+      }
+    }
   },
-  "btnStarting": { "message": "शुरू हो रहा है…" },
-  "btnDownloading": { "message": "डाउनलोड हो रहा है…" },
+  "btnStarting": {
+    "message": "शुरू हो रहा है…"
+  },
+  "btnDownloading": {
+    "message": "डाउनलोड हो रहा है…"
+  },
   "btnDownloadingPct": {
     "message": "डाउनलोड $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
-  "btnMerging": { "message": "मर्ज हो रहा है…" },
-  "btnCancel": { "message": "रद्द करें" },
-  "btnCopyYtDlp": { "message": "yt-dlp कमांड कॉपी" },
-  "btnCopiedCmd": { "message": "कॉपी हुआ ✓" },
-  "statusStarting": { "message": "शुरू हो रहा है…" },
-  "statusProbing": { "message": "Range सपोर्ट जाँच रहा है…" },
-  "statusDownloading": { "message": "डाउनलोड हो रहा है…" },
+  "btnMerging": {
+    "message": "मर्ज हो रहा है…"
+  },
+  "btnCancel": {
+    "message": "रद्द करें"
+  },
+  "btnCopyYtDlp": {
+    "message": "yt-dlp कमांड कॉपी"
+  },
+  "btnCopiedCmd": {
+    "message": "कॉपी हुआ ✓"
+  },
+  "statusStarting": {
+    "message": "शुरू हो रहा है…"
+  },
+  "statusProbing": {
+    "message": "Range सपोर्ट जाँच रहा है…"
+  },
+  "statusDownloading": {
+    "message": "डाउनलोड हो रहा है…"
+  },
   "statusDownloadingPct": {
     "message": "डाउनलोड $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
   "statusDownloadingEta": {
     "message": "डाउनलोड $PCT$% · $ETA$",
-    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      },
+      "eta": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaSeconds": {
     "message": "~$SEC$ से शेष",
-    "placeholders": { "sec": { "content": "$1" } }
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutes": {
     "message": "~$MIN$ मि शेष",
-    "placeholders": { "min": { "content": "$1" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutesSeconds": {
     "message": "~$MIN$ मि $SEC$ से शेष",
-    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaHours": {
     "message": "~$HR$ घं शेष",
-    "placeholders": { "hr": { "content": "$1" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaHoursMinutes": {
     "message": "~$HR$ घं $MIN$ मि शेष",
-    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaRaw": {
     "message": "~$RAW$ शेष",
-    "placeholders": { "raw": { "content": "$1" } }
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
   },
-  "statusMerging": { "message": "वीडियो और ऑडियो मर्ज हो रहे हैं…" },
-  "statusSavedDownloads": { "message": "Downloads में सेव किया गया" },
-  "statusSavedFile": { "message": "डिस्क पर सेव किया गया" },
-  "statusAlreadyDownloads": { "message": "पहले से Downloads में मौजूद है" },
-  "statusCancelled": { "message": "रद्द किया गया" },
-  "statusFallbackStandard": { "message": "मानक ब्राउज़र डाउनलोड शुरू किया गया" },
-  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusMerging": {
+    "message": "वीडियो और ऑडियो मर्ज हो रहे हैं…"
+  },
+  "statusSavedDownloads": {
+    "message": "Downloads में सेव किया गया"
+  },
+  "statusSavedFile": {
+    "message": "डिस्क पर सेव किया गया"
+  },
+  "statusAlreadyDownloads": {
+    "message": "पहले से Downloads में मौजूद है"
+  },
+  "statusCancelled": {
+    "message": "रद्द किया गया"
+  },
+  "statusFallbackStandard": {
+    "message": "मानक ब्राउज़र डाउनलोड शुरू किया गया"
+  },
+  "statusTierAria2c": {
+    "message": "aria2c ×8"
+  },
   "statusTierBrowserMt": {
     "message": "ब्राउज़र ×$THREADS$",
-    "placeholders": { "threads": { "content": "$1" } }
+    "placeholders": {
+      "threads": {
+        "content": "$1"
+      }
+    }
   },
-  "errNativeNotInstalled": { "message": "नेटिव होस्ट पंजीकृत नहीं है। अपनी एक्सटेंशन ID के साथ native-host\\install.bat चलाएँ और रीलोड करें।" },
-  "errNativeDisconnected": { "message": "नेटिव होस्ट अचानक डिस्कनेक्ट हो गया।" },
-  "errDownloadFailed": { "message": "डाउनलोड विफल" },
-  "transferTitle": { "message": "StreamGrab — मल्टी-थ्रेड डाउनलोड" },
-  "transferHeading": { "message": "ब्राउज़र मल्टी-थ्रेड MP4" },
-  "transferReadyHint": { "message": "फ़ाइल सेव करने की जगह चुनने और समानांतर डाउनलोड शुरू करने के लिए नीचे क्लिक करें।" },
-  "transferChooseSaveBtn": { "message": "स्थान चुनें और शुरू करें" },
-  "transferMissingJob": { "message": "ट्रांसफर कार्य नहीं मिला या समाप्त हो गया।" },
-  "transferCloseBtn": { "message": "बंद करें" },
-  "transferFallbackBtn": { "message": "मानक डाउनलोड उपयोग करें" },
+  "errNativeNotInstalled": {
+    "message": "नेटिव होस्ट पंजीकृत नहीं है। अपनी एक्सटेंशन ID के साथ native-host\\install.bat चलाएँ और रीलोड करें।"
+  },
+  "errNativeDisconnected": {
+    "message": "नेटिव होस्ट अचानक डिस्कनेक्ट हो गया।"
+  },
+  "errDownloadFailed": {
+    "message": "डाउनलोड विफल"
+  },
+  "transferTitle": {
+    "message": "StreamGrab — मल्टी-थ्रेड डाउनलोड"
+  },
+  "transferHeading": {
+    "message": "ब्राउज़र मल्टी-थ्रेड MP4"
+  },
+  "transferReadyHint": {
+    "message": "फ़ाइल सेव करने की जगह चुनने और समानांतर डाउनलोड शुरू करने के लिए नीचे क्लिक करें।"
+  },
+  "transferChooseSaveBtn": {
+    "message": "स्थान चुनें और शुरू करें"
+  },
+  "transferMissingJob": {
+    "message": "ट्रांसफर कार्य नहीं मिला या समाप्त हो गया।"
+  },
+  "transferCloseBtn": {
+    "message": "बंद करें"
+  },
+  "transferFallbackBtn": {
+    "message": "मानक डाउनलोड उपयोग करें"
+  },
   "errHttpDenied": {
     "message": "पहुँच अस्वीकृत (HTTP $CODE$) — लिंक या cookies समाप्त हो सकते हैं।",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpNotFound": {
     "message": "मीडिया नहीं मिला (HTTP $CODE$) — लिंक समाप्त हो सकता है।",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpStatus": {
     "message": "सर्वर ने HTTP $CODE$ लौटाया।",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
-  "errRangeUnsupported": { "message": "सर्वर ने बाइट-रेंज अनुरोध अस्वीकार कर दिए।" },
-  "errTimeout": { "message": "कनेक्शन समय समाप्त हो गया।" },
-  "errNetwork": { "message": "नेटवर्क कनेक्शन विफल रहा।" },
-  "errDns": { "message": "मीडिया होस्ट हल नहीं हो सका।" },
-  "errDiskFull": { "message": "Downloads में पर्याप्त डिस्क स्थान नहीं है।" },
-  "errAria2cGeneric": { "message": "aria2c डाउनलोड विफल रहा।" },
-  "errFfmpegNotFound": { "message": "ffmpeg नहीं मिला। वीडियो और ऑडियो जोड़ने के लिए ffmpeg.exe को StreamGrab फ़ोल्डर या PATH में रखें।" },
-  "errMuxFailed": { "message": "ffmpeg से वीडियो और ऑडियो जोड़ने में विफल।" },
-  "btnShowLog": { "message": "लॉग दिखाएँ" },
-  "btnCopyLog": { "message": "लॉग कॉपी करें" },
-  "btnCopiedLog": { "message": "लॉग कॉपी किया गया ✓" },
-  "badgeMetaStream": { "message": "Meta Video" },
-  "metaTracksAv": { "message": "वीडियो + ऑडियो" },
-  "metaTracksVideo": { "message": "केवल वीडियो" },
-  "metaTracksTooltip": { "message": "ट्रैक" },
-  "badgeBlobVideo": { "message": "Blob Video" },
-  "errBlobMse": { "message": "यह blob: वीडियो MediaSource (MSE) का उपयोग करता है और इसे fetch द्वारा सीधे नहीं पढ़ा जा सकता। नेटवर्क स्ट्रीम कैप्चर करने के लिए वीडियो चलाएं या रीलोड करें।" },
-  "errBlobUnavailable": { "message": "टैब से यह blob: वीडियो पढ़ा नहीं जा सका (शायद यह निरस्त या अनलोड हो गया हो)।" },
-  "badgeTikTokVideo": { "message": "TikTok Video" },
-  "depsHeading": { "message": "निर्भरताएँ" },
-  "depsRefreshTooltip": { "message": "निर्भरता स्थिति रीफ़्रेश करें" },
-  "depsChecking": { "message": "जाँच रहा है…" },
-  "depsMissing": { "message": "अनुपलब्ध" },
-  "depsBtnInstall": { "message": "इंस्टॉल करें" },
-  "depsBtnUpdate": { "message": "अपडेट करें" },
-  "depsInstalling": { "message": "इंस्टॉल हो रहा है…" },
-  "depsUpdating": { "message": "अपडेट हो रहा है…" },
-  "depsInstalled": { "message": "इंस्टॉल किया गया" },
-  "depsUpdated": { "message": "अपडेट किया गया" },
-  "depsUpToDate": { "message": "अद्यतित" },
-  "depsWingetMissing": { "message": "winget उपलब्ध नहीं है। Microsoft Store से App Installer इंस्टॉल करें।" }
+  "errRangeUnsupported": {
+    "message": "सर्वर ने बाइट-रेंज अनुरोध अस्वीकार कर दिए।"
+  },
+  "errTimeout": {
+    "message": "कनेक्शन समय समाप्त हो गया।"
+  },
+  "errNetwork": {
+    "message": "नेटवर्क कनेक्शन विफल रहा।"
+  },
+  "errDns": {
+    "message": "मीडिया होस्ट हल नहीं हो सका।"
+  },
+  "errDiskFull": {
+    "message": "Downloads में पर्याप्त डिस्क स्थान नहीं है।"
+  },
+  "errAria2cGeneric": {
+    "message": "aria2c डाउनलोड विफल रहा।"
+  },
+  "errFfmpegNotFound": {
+    "message": "ffmpeg नहीं मिला। वीडियो और ऑडियो जोड़ने के लिए ffmpeg.exe को StreamGrab फ़ोल्डर या PATH में रखें।"
+  },
+  "errMuxFailed": {
+    "message": "ffmpeg से वीडियो और ऑडियो जोड़ने में विफल।"
+  },
+  "btnShowLog": {
+    "message": "लॉग दिखाएँ"
+  },
+  "btnCopyLog": {
+    "message": "लॉग कॉपी करें"
+  },
+  "btnCopiedLog": {
+    "message": "लॉग कॉपी किया गया ✓"
+  },
+  "badgeMetaStream": {
+    "message": "Meta Video"
+  },
+  "metaTracksAv": {
+    "message": "वीडियो + ऑडियो"
+  },
+  "metaTracksVideo": {
+    "message": "केवल वीडियो"
+  },
+  "metaTracksTooltip": {
+    "message": "ट्रैक"
+  },
+  "badgeBlobVideo": {
+    "message": "Blob Video"
+  },
+  "errBlobMse": {
+    "message": "यह blob: वीडियो MediaSource (MSE) का उपयोग करता है और इसे fetch द्वारा सीधे नहीं पढ़ा जा सकता। नेटवर्क स्ट्रीम कैप्चर करने के लिए वीडियो चलाएं या रीलोड करें।"
+  },
+  "errBlobUnavailable": {
+    "message": "टैब से यह blob: वीडियो पढ़ा नहीं जा सका (शायद यह निरस्त या अनलोड हो गया हो)।"
+  },
+  "badgeTikTokVideo": {
+    "message": "TikTok Video"
+  },
+  "depsHeading": {
+    "message": "निर्भरताएँ"
+  },
+  "depsRefreshTooltip": {
+    "message": "निर्भरता स्थिति रीफ़्रेश करें"
+  },
+  "depsChecking": {
+    "message": "जाँच रहा है…"
+  },
+  "depsMissing": {
+    "message": "अनुपलब्ध"
+  },
+  "depsBtnInstall": {
+    "message": "इंस्टॉल करें"
+  },
+  "depsBtnUpdate": {
+    "message": "अपडेट करें"
+  },
+  "depsInstalling": {
+    "message": "इंस्टॉल हो रहा है…"
+  },
+  "depsUpdating": {
+    "message": "अपडेट हो रहा है…"
+  },
+  "depsInstalled": {
+    "message": "इंस्टॉल किया गया"
+  },
+  "depsUpdated": {
+    "message": "अपडेट किया गया"
+  },
+  "depsUpToDate": {
+    "message": "अद्यतित"
+  },
+  "depsWingetMissing": {
+    "message": "winget उपलब्ध नहीं है। Microsoft Store से App Installer इंस्टॉल करें।"
+  },
+  "btnDownloadInYtSniper": {
+    "message": "YT-Sniper में डाउनलोड करें"
+  },
+  "btnOpeningYtSniper": {
+    "message": "YT-Sniper खुल रहा है…"
+  },
+  "statusSentToYtSniper": {
+    "message": "YT-Sniper को भेजा गया"
+  },
+  "errBridgeMissing": {
+    "message": "YT-Sniper ब्रिज मेनिफ़ेस्ट (bridge.json) नहीं मिला। इसे रजिस्टर करने के लिए YT-Sniper को एक बार खोलें।"
+  },
+  "errBridgeInvalid": {
+    "message": "YT-Sniper ब्रिज मेनिफ़ेस्ट (bridge.json) अमान्य है। YT-Sniper खोलें और ब्रिज अपडेट करें पर क्लिक करें।"
+  },
+  "errBridgeExeMissing": {
+    "message": "पंजीकृत पथ पर YT-Sniper नहीं मिला। YT-Sniper खोलें और ब्रिज अपडेट करें पर क्लिक करें।"
+  },
+  "errBridgeStreamGrabOutdated": {
+    "message": "StreamGrab पुराना है। YT-Sniper उपयोग करने के लिए v$MIN$ या नए संस्करण पर अपडेट करें।",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "errBridgeIncompatible": {
+    "message": "YT-Sniper और StreamGrab ब्रिज संस्करण असंगत हैं। दोनों ऐप अपडेट करें।"
+  },
+  "errBridgeInvalidUrl": {
+    "message": "यह YouTube URL YT-Sniper को नहीं भेजा जा सकता।"
+  },
+  "errBridgeLaunchFailed": {
+    "message": "YT-Sniper लॉन्च करने में विफल।"
+  },
+  "linkGetOnGitHub": {
+    "message": "GitHub पर प्राप्त करें"
+  }
 }

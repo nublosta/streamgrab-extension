@@ -260,6 +260,73 @@ try {
   const rDepsReject = await runHost({ action: 'deps-manage', dep: 'aria2c & calc.exe', op: 'install' });
   const rDepsReject2 = await runHost({ action: 'deps-manage', dep: 'yt-dlp', op: 'shell' });
 
+  // SG-1 YT-Sniper bridge error states + detached UTF-8 launch
+  const rBridgeMissing = await runHost({ action: 'bridge-check' });
+  const rBridgeBadUrl = await runHost({ action: 'bridge-launch', url: 'https://evil.example/watch?v=1' });
+  const bridgeDir = `${tmpLocalAppData}\\YT-Sniper`;
+  const bridgePath = `${bridgeDir}\\bridge.json`;
+  await Deno.mkdir(bridgeDir, { recursive: true });
+
+  await Deno.writeTextFile(bridgePath, '{invalid json');
+  const rBridgeInvalid = await runHost({ action: 'bridge-check' });
+
+  await Deno.writeTextFile(bridgePath, JSON.stringify({
+    exe_path: Deno.execPath(),
+    launch_args: [],
+    version: '2.8.0',
+    bridge_version: '1.0.0',
+    min_streamgrab_version: '9.9.9',
+    capabilities: { supports_fetch: true, supports_ipc: true },
+  }));
+  const rBridgeOutdated = await runHost({ action: 'bridge-check' });
+
+  await Deno.writeTextFile(bridgePath, JSON.stringify({
+    exe_path: `${tmpRoot}\\missing_ytsniper.exe`,
+    launch_args: [],
+    version: '2.8.0',
+    bridge_version: '1.0.0',
+    min_streamgrab_version: '2.2.0',
+    capabilities: { supports_fetch: true, supports_ipc: true },
+  }));
+  const rBridgeExeMissing = await runHost({ action: 'bridge-check' });
+
+  const stubScript = `${tmpRoot}\\bridge_stub.js`;
+  const markerFile = `${tmpRoot}\\bridge_received.json`;
+  const doneFile = `${tmpRoot}\\bridge_done.json`;
+  await Deno.writeTextFile(stubScript, `
+const out = Deno.args[1] === '--fetch' ? Deno.args[2] : Deno.args[0];
+await Deno.writeTextFile(${JSON.stringify(markerFile)}, JSON.stringify({ args: Deno.args, out, startedAt: Date.now() }));
+await new Promise((r) => setTimeout(r, 3000));
+await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedAt: Date.now() }));
+`);
+  await Deno.writeTextFile(bridgePath, JSON.stringify({
+    exe_path: Deno.execPath(),
+    launch_args: ['run', '--allow-write', stubScript],
+    version: '2.8.0',
+    bridge_version: '1.0.0',
+    min_streamgrab_version: '2.2.0',
+    capabilities: { supports_fetch: true, supports_ipc: true },
+  }));
+  const bridgeUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&title=%D0%9F%D1%80%D0%B8%D0%B2%D1%96%D1%82';
+  const tLaunch0 = Date.now();
+  const rBridgeLaunch = await runHost({ action: 'bridge-launch', url: bridgeUrl });
+  const hostExitedAt = Date.now();
+  const launchElapsedMs = hostExitedAt - tLaunch0;
+  let stubAlreadyFinished = false;
+  try {
+    await Deno.stat(doneFile);
+    stubAlreadyFinished = true;
+  } catch { /* expected: detached child is still running */ }
+  let markerData = null;
+  for (let i = 0; i < 40; i++) {
+    try {
+      markerData = JSON.parse(await Deno.readTextFile(markerFile));
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
   const dlAfter = await listDir(`${tmpProfile}\\Downloads`);
   const tempAfter = await listDir(tmpTemp);
 
@@ -333,13 +400,27 @@ try {
   const okDepsReject = rDepsReject.frames.at(-1)?.status === 'error' && rDepsReject.frames.at(-1)?.reason === 'invalid-dep' &&
     rDepsReject2.frames.at(-1)?.status === 'error' && rDepsReject2.frames.at(-1)?.reason === 'invalid-dep';
 
+  const okBridgeErrors =
+    rBridgeMissing.frames.at(-1)?.code === 'BRIDGE_MISSING' &&
+    rBridgeBadUrl.frames.at(-1)?.code === 'INVALID_URL' &&
+    rBridgeInvalid.frames.at(-1)?.code === 'BRIDGE_INVALID' &&
+    rBridgeOutdated.frames.at(-1)?.code === 'STREAMGRAB_OUTDATED' &&
+    rBridgeExeMissing.frames.at(-1)?.code === 'EXE_NOT_FOUND';
+  const okBridgeLaunch =
+    rBridgeLaunch.code === 0 &&
+    rBridgeLaunch.frames.at(-1)?.ok === true &&
+    rBridgeLaunch.frames.at(-1)?.status === 'launched' &&
+    !stubAlreadyFinished &&
+    markerData?.args?.includes('--fetch') &&
+    markerData?.args?.includes(bridgeUrl);
+
   const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okCyr && okV && okc &&
     okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV &&
-    okDepsCheck && okDepsReject;
+    okDepsCheck && okDepsReject && okBridgeErrors && okBridgeLaunch;
   console.log(allOk ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL', {
     ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okCyr, okV, okc,
     okProbe, okAria, okAriaDup, okAriaCancel, ok403, okRevealReject, okMetaAv, okMetaAvDup, okMetaV,
-    okDepsCheck, okDepsReject,
+    okDepsCheck, okDepsReject, okBridgeErrors, okBridgeLaunch, launchElapsedMs,
   });
   if (!allOk) Deno.exit(1);
 } finally {

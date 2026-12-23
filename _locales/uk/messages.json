@@ -1,150 +1,425 @@
 {
-  "extName": { "message": "StreamGrab — Завантажувач HLS, DASH та MP4" },
-  "extDescription": { "message": "Виявляє HLS, MPEG-DASH без DRM, вбудовані Vimeo та прямі MP4/WebM потоки; підтримує багатопотокове завантаження aria2c/браузером і yt-dlp." },
-  "popupTitle": { "message": "StreamGrab" },
+  "extName": {
+    "message": "StreamGrab — Завантажувач HLS, DASH та MP4"
+  },
+  "extDescription": {
+    "message": "Виявляє HLS, MPEG-DASH без DRM, вбудовані Vimeo та прямі MP4/WebM потоки; підтримує багатопотокове завантаження aria2c/браузером і yt-dlp."
+  },
+  "popupTitle": {
+    "message": "StreamGrab"
+  },
   "foundCount": {
     "message": "Знайдено: $COUNT$",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "clearBtn": { "message": "очистити" },
-  "settingsTooltip": { "message": "Налаштування завантаження" },
-  "mp4ModeLabel": { "message": "Режим MP4" },
-  "mp4ModeAuto": { "message": "Авто (aria2c → Мульти → Стандарт)" },
-  "mp4ModeBrowser": { "message": "Багатопотоковий (браузер)" },
-  "mp4ModeStandard": { "message": "Стандартний (1 потік)" },
-  "aria2cReady": { "message": "aria2c готовий" },
-  "aria2cUnavailable": { "message": "aria2c недоступний" },
-  "emptyState": { "message": "Потоків ще не виявлено. Запустіть відтворення відео та відкрийте вікно знову." },
-  "defaultVideoTitle": { "message": "video" },
-  "badgeVimeoPlayer": { "message": "Плеєр Vimeo" },
-  "badgeVimeoMaster": { "message": "Майстер Vimeo" },
-  "badgeHlsStream": { "message": "Потік HLS" },
-  "badgeDashManifest": { "message": "Маніфест DASH" },
+  "clearBtn": {
+    "message": "очистити"
+  },
+  "settingsTooltip": {
+    "message": "Налаштування завантаження"
+  },
+  "mp4ModeLabel": {
+    "message": "Режим MP4"
+  },
+  "mp4ModeAuto": {
+    "message": "Авто (aria2c → Мульти → Стандарт)"
+  },
+  "mp4ModeBrowser": {
+    "message": "Багатопотоковий (браузер)"
+  },
+  "mp4ModeStandard": {
+    "message": "Стандартний (1 потік)"
+  },
+  "aria2cReady": {
+    "message": "aria2c готовий"
+  },
+  "aria2cUnavailable": {
+    "message": "aria2c недоступний"
+  },
+  "emptyState": {
+    "message": "Потоків ще не виявлено. Запустіть відтворення відео та відкрийте вікно знову."
+  },
+  "defaultVideoTitle": {
+    "message": "video"
+  },
+  "badgeVimeoPlayer": {
+    "message": "Плеєр Vimeo"
+  },
+  "badgeVimeoMaster": {
+    "message": "Майстер Vimeo"
+  },
+  "badgeHlsStream": {
+    "message": "Потік HLS"
+  },
+  "badgeDashManifest": {
+    "message": "Маніфест DASH"
+  },
   "metaQualities": {
     "message": "Якостей: $COUNT$",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "metaSegments": {
     "message": "$COUNT$ сегм.",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "metaLive": { "message": "НАЖИВО" },
-  "qualityTooltip": { "message": "Якість" },
-  "qualityBest": { "message": "Найкраща" },
-  "qualityAudio": { "message": "Лише аудіо" },
-  "drmProtectedPrefix": { "message": "🔒 Захищено DRM — завантаження неможливе" },
-  "btnDownload": { "message": "Завантажити" },
+  "metaLive": {
+    "message": "НАЖИВО"
+  },
+  "qualityTooltip": {
+    "message": "Якість"
+  },
+  "qualityBest": {
+    "message": "Найкраща"
+  },
+  "qualityAudio": {
+    "message": "Лише аудіо"
+  },
+  "drmProtectedPrefix": {
+    "message": "🔒 Захищено DRM — завантаження неможливе"
+  },
+  "btnDownload": {
+    "message": "Завантажити"
+  },
   "btnDownloadFormat": {
     "message": "Завантажити $FORMAT$",
-    "placeholders": { "format": { "content": "$1" } }
+    "placeholders": {
+      "format": {
+        "content": "$1"
+      }
+    }
   },
-  "btnStarting": { "message": "Запуск…" },
-  "btnDownloading": { "message": "Завантаження…" },
+  "btnStarting": {
+    "message": "Запуск…"
+  },
+  "btnDownloading": {
+    "message": "Завантаження…"
+  },
   "btnDownloadingPct": {
     "message": "Завантаження $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
-  "btnMerging": { "message": "Об'єднання…" },
-  "btnCancel": { "message": "Скасувати" },
-  "btnCopyYtDlp": { "message": "Копіювати yt-dlp" },
-  "btnCopiedCmd": { "message": "Скопійовано ✓" },
-  "statusStarting": { "message": "Запуск…" },
-  "statusProbing": { "message": "Перевірка підтримки Range…" },
-  "statusDownloading": { "message": "Завантаження…" },
+  "btnMerging": {
+    "message": "Об'єднання…"
+  },
+  "btnCancel": {
+    "message": "Скасувати"
+  },
+  "btnCopyYtDlp": {
+    "message": "Копіювати yt-dlp"
+  },
+  "btnCopiedCmd": {
+    "message": "Скопійовано ✓"
+  },
+  "statusStarting": {
+    "message": "Запуск…"
+  },
+  "statusProbing": {
+    "message": "Перевірка підтримки Range…"
+  },
+  "statusDownloading": {
+    "message": "Завантаження…"
+  },
   "statusDownloadingPct": {
     "message": "Завантаження $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
   "statusDownloadingEta": {
     "message": "Завантаження $PCT$% · $ETA$",
-    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      },
+      "eta": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaSeconds": {
     "message": "~$SEC$ с залиш.",
-    "placeholders": { "sec": { "content": "$1" } }
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutes": {
     "message": "~$MIN$ хв залиш.",
-    "placeholders": { "min": { "content": "$1" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutesSeconds": {
     "message": "~$MIN$ хв $SEC$ с залиш.",
-    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaHours": {
     "message": "~$HR$ год залиш.",
-    "placeholders": { "hr": { "content": "$1" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaHoursMinutes": {
     "message": "~$HR$ год $MIN$ хв залиш.",
-    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaRaw": {
     "message": "~$RAW$ залиш.",
-    "placeholders": { "raw": { "content": "$1" } }
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
   },
-  "statusMerging": { "message": "Об'єднання відео та аудіо…" },
-  "statusSavedDownloads": { "message": "Збережено в Завантаженнях" },
-  "statusSavedFile": { "message": "Збережено на диск" },
-  "statusAlreadyDownloads": { "message": "Вже в Завантаженнях" },
-  "statusCancelled": { "message": "Скасовано" },
-  "statusFallbackStandard": { "message": "Запущено стандартне завантаження браузера" },
-  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusMerging": {
+    "message": "Об'єднання відео та аудіо…"
+  },
+  "statusSavedDownloads": {
+    "message": "Збережено в Завантаженнях"
+  },
+  "statusSavedFile": {
+    "message": "Збережено на диск"
+  },
+  "statusAlreadyDownloads": {
+    "message": "Вже в Завантаженнях"
+  },
+  "statusCancelled": {
+    "message": "Скасовано"
+  },
+  "statusFallbackStandard": {
+    "message": "Запущено стандартне завантаження браузера"
+  },
+  "statusTierAria2c": {
+    "message": "aria2c ×8"
+  },
   "statusTierBrowserMt": {
     "message": "Браузер ×$THREADS$",
-    "placeholders": { "threads": { "content": "$1" } }
+    "placeholders": {
+      "threads": {
+        "content": "$1"
+      }
+    }
   },
-  "errNativeNotInstalled": { "message": "Нативний хост не зареєстровано. Запустіть native-host\\install.bat з ID розширення та перезавантажте." },
-  "errNativeDisconnected": { "message": "Нативний хост несподівано відключився." },
-  "errDownloadFailed": { "message": "Помилка завантаження" },
-  "transferTitle": { "message": "StreamGrab — Багатопотокове завантаження" },
-  "transferHeading": { "message": "Багатопотоковий MP4 у браузері" },
-  "transferReadyHint": { "message": "Натисніть нижче, щоб вибрати місце збереження та почати паралельне завантаження." },
-  "transferChooseSaveBtn": { "message": "Вибрати файл і почати" },
-  "transferMissingJob": { "message": "Завдання не знайдено або термін дії минув." },
-  "transferCloseBtn": { "message": "Закрити" },
-  "transferFallbackBtn": { "message": "Стандартне завантаження" },
+  "errNativeNotInstalled": {
+    "message": "Нативний хост не зареєстровано. Запустіть native-host\\install.bat з ID розширення та перезавантажте."
+  },
+  "errNativeDisconnected": {
+    "message": "Нативний хост несподівано відключився."
+  },
+  "errDownloadFailed": {
+    "message": "Помилка завантаження"
+  },
+  "transferTitle": {
+    "message": "StreamGrab — Багатопотокове завантаження"
+  },
+  "transferHeading": {
+    "message": "Багатопотоковий MP4 у браузері"
+  },
+  "transferReadyHint": {
+    "message": "Натисніть нижче, щоб вибрати місце збереження та почати паралельне завантаження."
+  },
+  "transferChooseSaveBtn": {
+    "message": "Вибрати файл і почати"
+  },
+  "transferMissingJob": {
+    "message": "Завдання не знайдено або термін дії минув."
+  },
+  "transferCloseBtn": {
+    "message": "Закрити"
+  },
+  "transferFallbackBtn": {
+    "message": "Стандартне завантаження"
+  },
   "errHttpDenied": {
     "message": "Доступ заборонено (HTTP $CODE$) — посилання або cookies могли застаріти.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpNotFound": {
     "message": "Медіа не знайдено (HTTP $CODE$) — посилання могло застаріти.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpStatus": {
     "message": "Сервер повернув HTTP $CODE$.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
-  "errRangeUnsupported": { "message": "Сервер відхилив запити діапазону байтів." },
-  "errTimeout": { "message": "Час очікування з'єднання вичерпано." },
-  "errNetwork": { "message": "Помилка мережевого з'єднання." },
-  "errDns": { "message": "Не вдалося визначити хост медіа." },
-  "errDiskFull": { "message": "Недостатньо місця на диску в папці Завантаження." },
-  "errAria2cGeneric": { "message": "Помилка завантаження aria2c." },
-  "errFfmpegNotFound": { "message": "ffmpeg не знайдено. Покладіть ffmpeg.exe у папку StreamGrab або додайте в PATH, щоб об'єднати відео й аудіо." },
-  "errMuxFailed": { "message": "Не вдалося об'єднати відео й аудіо за допомогою ffmpeg." },
-  "btnShowLog": { "message": "Показати лог" },
-  "btnCopyLog": { "message": "Копіювати лог" },
-  "btnCopiedLog": { "message": "Лог скопійовано ✓" },
-  "badgeMetaStream": { "message": "Meta Video" },
-  "metaTracksAv": { "message": "Відео + Аудіо" },
-  "metaTracksVideo": { "message": "Лише відео" },
-  "metaTracksTooltip": { "message": "Доріжки" },
-  "badgeBlobVideo": { "message": "Blob Video" },
-  "errBlobMse": { "message": "Це blob: відео використовує MediaSource (MSE) і не може бути завантажене напряму через fetch. Відтворіть або перезавантажте відео, щоб перехопити мережевий потік." },
-  "errBlobUnavailable": { "message": "Не вдалося прочитати це blob: відео з вкладки (можливо, воно було відкликане або вивантажене)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" },
-  "depsHeading": { "message": "Залежності" },
-  "depsRefreshTooltip": { "message": "Оновити статус залежностей" },
-  "depsChecking": { "message": "Перевірка…" },
-  "depsMissing": { "message": "Відсутній" },
-  "depsBtnInstall": { "message": "Встановити" },
-  "depsBtnUpdate": { "message": "Оновити" },
-  "depsInstalling": { "message": "Встановлення…" },
-  "depsUpdating": { "message": "Оновлення…" },
-  "depsInstalled": { "message": "Встановлено" },
-  "depsUpdated": { "message": "Оновлено" },
-  "depsUpToDate": { "message": "Актуально" },
-  "depsWingetMissing": { "message": "winget недоступний. Встановіть App Installer з Microsoft Store." }
+  "errRangeUnsupported": {
+    "message": "Сервер відхилив запити діапазону байтів."
+  },
+  "errTimeout": {
+    "message": "Час очікування з'єднання вичерпано."
+  },
+  "errNetwork": {
+    "message": "Помилка мережевого з'єднання."
+  },
+  "errDns": {
+    "message": "Не вдалося визначити хост медіа."
+  },
+  "errDiskFull": {
+    "message": "Недостатньо місця на диску в папці Завантаження."
+  },
+  "errAria2cGeneric": {
+    "message": "Помилка завантаження aria2c."
+  },
+  "errFfmpegNotFound": {
+    "message": "ffmpeg не знайдено. Покладіть ffmpeg.exe у папку StreamGrab або додайте в PATH, щоб об'єднати відео й аудіо."
+  },
+  "errMuxFailed": {
+    "message": "Не вдалося об'єднати відео й аудіо за допомогою ffmpeg."
+  },
+  "btnShowLog": {
+    "message": "Показати лог"
+  },
+  "btnCopyLog": {
+    "message": "Копіювати лог"
+  },
+  "btnCopiedLog": {
+    "message": "Лог скопійовано ✓"
+  },
+  "badgeMetaStream": {
+    "message": "Meta Video"
+  },
+  "metaTracksAv": {
+    "message": "Відео + Аудіо"
+  },
+  "metaTracksVideo": {
+    "message": "Лише відео"
+  },
+  "metaTracksTooltip": {
+    "message": "Доріжки"
+  },
+  "badgeBlobVideo": {
+    "message": "Blob Video"
+  },
+  "errBlobMse": {
+    "message": "Це blob: відео використовує MediaSource (MSE) і не може бути завантажене напряму через fetch. Відтворіть або перезавантажте відео, щоб перехопити мережевий потік."
+  },
+  "errBlobUnavailable": {
+    "message": "Не вдалося прочитати це blob: відео з вкладки (можливо, воно було відкликане або вивантажене)."
+  },
+  "badgeTikTokVideo": {
+    "message": "TikTok Video"
+  },
+  "depsHeading": {
+    "message": "Залежності"
+  },
+  "depsRefreshTooltip": {
+    "message": "Оновити статус залежностей"
+  },
+  "depsChecking": {
+    "message": "Перевірка…"
+  },
+  "depsMissing": {
+    "message": "Відсутній"
+  },
+  "depsBtnInstall": {
+    "message": "Встановити"
+  },
+  "depsBtnUpdate": {
+    "message": "Оновити"
+  },
+  "depsInstalling": {
+    "message": "Встановлення…"
+  },
+  "depsUpdating": {
+    "message": "Оновлення…"
+  },
+  "depsInstalled": {
+    "message": "Встановлено"
+  },
+  "depsUpdated": {
+    "message": "Оновлено"
+  },
+  "depsUpToDate": {
+    "message": "Актуально"
+  },
+  "depsWingetMissing": {
+    "message": "winget недоступний. Встановіть App Installer з Microsoft Store."
+  },
+  "btnDownloadInYtSniper": {
+    "message": "Завантажити в YT-Sniper"
+  },
+  "btnOpeningYtSniper": {
+    "message": "Відкриття YT-Sniper…"
+  },
+  "statusSentToYtSniper": {
+    "message": "Передано до YT-Sniper"
+  },
+  "errBridgeMissing": {
+    "message": "Маніфест містка YT-Sniper (bridge.json) не знайдено. Запустіть YT-Sniper хоча б один раз."
+  },
+  "errBridgeInvalid": {
+    "message": "Маніфест містка YT-Sniper (bridge.json) пошкоджено. Відкрийте YT-Sniper і натисніть «Оновити місток»."
+  },
+  "errBridgeExeMissing": {
+    "message": "Виконуваний файл YT-Sniper не знайдено за вказаним шляхом. Відкрийте YT-Sniper і натисніть «Оновити місток»."
+  },
+  "errBridgeStreamGrabOutdated": {
+    "message": "StreamGrab застарів. Оновіть до v$MIN$ або новішої версії для роботи з YT-Sniper.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "errBridgeIncompatible": {
+    "message": "Версії містка YT-Sniper і StreamGrab несумісні. Оновіть обидві програми."
+  },
+  "errBridgeInvalidUrl": {
+    "message": "Цей URL YouTube не можна передати в YT-Sniper."
+  },
+  "errBridgeLaunchFailed": {
+    "message": "Не вдалося запустити YT-Sniper."
+  },
+  "linkGetOnGitHub": {
+    "message": "Завантажити на GitHub"
+  }
 }

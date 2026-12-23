@@ -1,150 +1,425 @@
 {
-  "extName": { "message": "StreamGrab — HLS, DASH & MP4 İndirici" },
-  "extDescription": { "message": "DRM'siz HLS, MPEG-DASH, Vimeo yerleştirmeleri ve doğrudan MP4/WebM akışlarını algılar; aria2c/tarayıcı çoklu iş parçacığı ve yt-dlp destekler." },
-  "popupTitle": { "message": "StreamGrab" },
+  "extName": {
+    "message": "StreamGrab — HLS, DASH & MP4 İndirici"
+  },
+  "extDescription": {
+    "message": "DRM'siz HLS, MPEG-DASH, Vimeo yerleştirmeleri ve doğrudan MP4/WebM akışlarını algılar; aria2c/tarayıcı çoklu iş parçacığı ve yt-dlp destekler."
+  },
+  "popupTitle": {
+    "message": "StreamGrab"
+  },
   "foundCount": {
     "message": "$COUNT$ bulundu",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "clearBtn": { "message": "temizle" },
-  "settingsTooltip": { "message": "İndirme ayarları" },
-  "mp4ModeLabel": { "message": "MP4 modu" },
-  "mp4ModeAuto": { "message": "Otomatik (aria2c → Çoklu → Std)" },
-  "mp4ModeBrowser": { "message": "Tarayıcı Çoklu İş Parçacığı" },
-  "mp4ModeStandard": { "message": "Standart Tek İş Parçacığı" },
-  "aria2cReady": { "message": "aria2c hazır" },
-  "aria2cUnavailable": { "message": "aria2c yok" },
-  "emptyState": { "message": "Henüz akış algılanmadı. Videoyu oynatın ve bu pencereyi tekrar açın." },
-  "defaultVideoTitle": { "message": "video" },
-  "badgeVimeoPlayer": { "message": "Vimeo Oynatıcı" },
-  "badgeVimeoMaster": { "message": "Vimeo Master" },
-  "badgeHlsStream": { "message": "HLS Akışı" },
-  "badgeDashManifest": { "message": "DASH Manifest" },
+  "clearBtn": {
+    "message": "temizle"
+  },
+  "settingsTooltip": {
+    "message": "İndirme ayarları"
+  },
+  "mp4ModeLabel": {
+    "message": "MP4 modu"
+  },
+  "mp4ModeAuto": {
+    "message": "Otomatik (aria2c → Çoklu → Std)"
+  },
+  "mp4ModeBrowser": {
+    "message": "Tarayıcı Çoklu İş Parçacığı"
+  },
+  "mp4ModeStandard": {
+    "message": "Standart Tek İş Parçacığı"
+  },
+  "aria2cReady": {
+    "message": "aria2c hazır"
+  },
+  "aria2cUnavailable": {
+    "message": "aria2c yok"
+  },
+  "emptyState": {
+    "message": "Henüz akış algılanmadı. Videoyu oynatın ve bu pencereyi tekrar açın."
+  },
+  "defaultVideoTitle": {
+    "message": "video"
+  },
+  "badgeVimeoPlayer": {
+    "message": "Vimeo Oynatıcı"
+  },
+  "badgeVimeoMaster": {
+    "message": "Vimeo Master"
+  },
+  "badgeHlsStream": {
+    "message": "HLS Akışı"
+  },
+  "badgeDashManifest": {
+    "message": "DASH Manifest"
+  },
   "metaQualities": {
     "message": "$COUNT$ kalite",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "metaSegments": {
     "message": "$COUNT$ parça",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "metaLive": { "message": "CANLI" },
-  "qualityTooltip": { "message": "Kalite" },
-  "qualityBest": { "message": "En iyi" },
-  "qualityAudio": { "message": "Sadece ses" },
-  "drmProtectedPrefix": { "message": "🔒 DRM Korumalı - İndirilemez" },
-  "btnDownload": { "message": "İndir" },
+  "metaLive": {
+    "message": "CANLI"
+  },
+  "qualityTooltip": {
+    "message": "Kalite"
+  },
+  "qualityBest": {
+    "message": "En iyi"
+  },
+  "qualityAudio": {
+    "message": "Sadece ses"
+  },
+  "drmProtectedPrefix": {
+    "message": "🔒 DRM Korumalı - İndirilemez"
+  },
+  "btnDownload": {
+    "message": "İndir"
+  },
   "btnDownloadFormat": {
     "message": "$FORMAT$ İndir",
-    "placeholders": { "format": { "content": "$1" } }
+    "placeholders": {
+      "format": {
+        "content": "$1"
+      }
+    }
   },
-  "btnStarting": { "message": "Başlatılıyor…" },
-  "btnDownloading": { "message": "İndiriliyor…" },
+  "btnStarting": {
+    "message": "Başlatılıyor…"
+  },
+  "btnDownloading": {
+    "message": "İndiriliyor…"
+  },
   "btnDownloadingPct": {
     "message": "İndiriliyor %$PCT$",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
-  "btnMerging": { "message": "Birleştiriliyor…" },
-  "btnCancel": { "message": "İptal" },
-  "btnCopyYtDlp": { "message": "yt-dlp komutu kopyala" },
-  "btnCopiedCmd": { "message": "Kopyalandı ✓" },
-  "statusStarting": { "message": "Başlatılıyor…" },
-  "statusProbing": { "message": "Range desteği kontrol ediliyor…" },
-  "statusDownloading": { "message": "İndiriliyor…" },
+  "btnMerging": {
+    "message": "Birleştiriliyor…"
+  },
+  "btnCancel": {
+    "message": "İptal"
+  },
+  "btnCopyYtDlp": {
+    "message": "yt-dlp komutu kopyala"
+  },
+  "btnCopiedCmd": {
+    "message": "Kopyalandı ✓"
+  },
+  "statusStarting": {
+    "message": "Başlatılıyor…"
+  },
+  "statusProbing": {
+    "message": "Range desteği kontrol ediliyor…"
+  },
+  "statusDownloading": {
+    "message": "İndiriliyor…"
+  },
   "statusDownloadingPct": {
     "message": "İndiriliyor %$PCT$",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
   "statusDownloadingEta": {
     "message": "İndiriliyor %$PCT$ · $ETA$",
-    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      },
+      "eta": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaSeconds": {
     "message": "~$SEC$ sn kaldı",
-    "placeholders": { "sec": { "content": "$1" } }
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutes": {
     "message": "~$MIN$ dk kaldı",
-    "placeholders": { "min": { "content": "$1" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutesSeconds": {
     "message": "~$MIN$ dk $SEC$ sn kaldı",
-    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaHours": {
     "message": "~$HR$ sa kaldı",
-    "placeholders": { "hr": { "content": "$1" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaHoursMinutes": {
     "message": "~$HR$ sa $MIN$ dk kaldı",
-    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaRaw": {
     "message": "~$RAW$ kaldı",
-    "placeholders": { "raw": { "content": "$1" } }
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
   },
-  "statusMerging": { "message": "Video ve ses birleştiriliyor…" },
-  "statusSavedDownloads": { "message": "İndirilenler'e kaydedildi" },
-  "statusSavedFile": { "message": "Diske kaydedildi" },
-  "statusAlreadyDownloads": { "message": "İndirilenler'de zaten var" },
-  "statusCancelled": { "message": "İptal edildi" },
-  "statusFallbackStandard": { "message": "Standart tarayıcı indirmesi başlatıldı" },
-  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusMerging": {
+    "message": "Video ve ses birleştiriliyor…"
+  },
+  "statusSavedDownloads": {
+    "message": "İndirilenler'e kaydedildi"
+  },
+  "statusSavedFile": {
+    "message": "Diske kaydedildi"
+  },
+  "statusAlreadyDownloads": {
+    "message": "İndirilenler'de zaten var"
+  },
+  "statusCancelled": {
+    "message": "İptal edildi"
+  },
+  "statusFallbackStandard": {
+    "message": "Standart tarayıcı indirmesi başlatıldı"
+  },
+  "statusTierAria2c": {
+    "message": "aria2c ×8"
+  },
   "statusTierBrowserMt": {
     "message": "Tarayıcı ×$THREADS$",
-    "placeholders": { "threads": { "content": "$1" } }
+    "placeholders": {
+      "threads": {
+        "content": "$1"
+      }
+    }
   },
-  "errNativeNotInstalled": { "message": "Yerel ana bilgisayar kayıtlı değil. Uzantı kimliğinizle native-host\\install.bat çalıştırıp yeniden yükleyin." },
-  "errNativeDisconnected": { "message": "Yerel ana bilgisayar bağlantısı beklenmedik şekilde kesildi." },
-  "errDownloadFailed": { "message": "İndirme başarısız" },
-  "transferTitle": { "message": "StreamGrab — Çoklu İndirme" },
-  "transferHeading": { "message": "Tarayıcı Çoklu İş Parçacığı MP4" },
-  "transferReadyHint": { "message": "Kayıt konumunu seçmek ve paralel indirmeyi başlatmak için aşağıya tıklayın." },
-  "transferChooseSaveBtn": { "message": "Konum Seç ve Başlat" },
-  "transferMissingJob": { "message": "Aktarım görevi bulunamadı veya süresi doldu." },
-  "transferCloseBtn": { "message": "Kapat" },
-  "transferFallbackBtn": { "message": "Standart İndirme Kullan" },
+  "errNativeNotInstalled": {
+    "message": "Yerel ana bilgisayar kayıtlı değil. Uzantı kimliğinizle native-host\\install.bat çalıştırıp yeniden yükleyin."
+  },
+  "errNativeDisconnected": {
+    "message": "Yerel ana bilgisayar bağlantısı beklenmedik şekilde kesildi."
+  },
+  "errDownloadFailed": {
+    "message": "İndirme başarısız"
+  },
+  "transferTitle": {
+    "message": "StreamGrab — Çoklu İndirme"
+  },
+  "transferHeading": {
+    "message": "Tarayıcı Çoklu İş Parçacığı MP4"
+  },
+  "transferReadyHint": {
+    "message": "Kayıt konumunu seçmek ve paralel indirmeyi başlatmak için aşağıya tıklayın."
+  },
+  "transferChooseSaveBtn": {
+    "message": "Konum Seç ve Başlat"
+  },
+  "transferMissingJob": {
+    "message": "Aktarım görevi bulunamadı veya süresi doldu."
+  },
+  "transferCloseBtn": {
+    "message": "Kapat"
+  },
+  "transferFallbackBtn": {
+    "message": "Standart İndirme Kullan"
+  },
   "errHttpDenied": {
     "message": "Erişim reddedildi (HTTP $CODE$) — bağlantı veya çerezlerin süresi dolmuş olabilir.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpNotFound": {
     "message": "Medya bulunamadı (HTTP $CODE$) — bağlantının süresi dolmuş olabilir.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpStatus": {
     "message": "Sunucu HTTP $CODE$ döndürdü.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
-  "errRangeUnsupported": { "message": "Sunucu bayt aralığı isteklerini reddetti." },
-  "errTimeout": { "message": "Bağlantı zaman aşımına uğradı." },
-  "errNetwork": { "message": "Ağ bağlantısı başarısız oldu." },
-  "errDns": { "message": "Medya ana bilgisayarı çözümlenemedi." },
-  "errDiskFull": { "message": "İndirilenler için yeterli disk alanı yok." },
-  "errAria2cGeneric": { "message": "aria2c indirmesi başarısız oldu." },
-  "errFfmpegNotFound": { "message": "ffmpeg bulunamadı. Video ve sesi birleştirmek için ffmpeg.exe dosyasını StreamGrab klasörüne veya PATH'e ekleyin." },
-  "errMuxFailed": { "message": "ffmpeg ile video ve ses birleştirilemedi." },
-  "btnShowLog": { "message": "Günlüğü göster" },
-  "btnCopyLog": { "message": "Günlüğü kopyala" },
-  "btnCopiedLog": { "message": "Günlük kopyalandı ✓" },
-  "badgeMetaStream": { "message": "Meta Video" },
-  "metaTracksAv": { "message": "Video + Ses" },
-  "metaTracksVideo": { "message": "Yalnızca video" },
-  "metaTracksTooltip": { "message": "Parçalar" },
-  "badgeBlobVideo": { "message": "Blob Video" },
-  "errBlobMse": { "message": "Bu blob: video MediaSource (MSE) kullanıyor ve fetch ile doğrudan okunamıyor. Ağ akışını yakalamak için videoyu oynatın veya yenileyin." },
-  "errBlobUnavailable": { "message": "Bu blob: video sekmeden okunamadı (iptal edilmiş veya kaldırılmış olabilir)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" },
-  "depsHeading": { "message": "Bağımlılıklar" },
-  "depsRefreshTooltip": { "message": "Bağımlılık durumunu yenile" },
-  "depsChecking": { "message": "Denetleniyor…" },
-  "depsMissing": { "message": "Eksik" },
-  "depsBtnInstall": { "message": "Kur" },
-  "depsBtnUpdate": { "message": "Güncelle" },
-  "depsInstalling": { "message": "Kuruluyor…" },
-  "depsUpdating": { "message": "Güncelleniyor…" },
-  "depsInstalled": { "message": "Kuruldu" },
-  "depsUpdated": { "message": "Güncellendi" },
-  "depsUpToDate": { "message": "Güncel" },
-  "depsWingetMissing": { "message": "winget kullanılamıyor. Microsoft Store'dan App Installer yükleyin." }
+  "errRangeUnsupported": {
+    "message": "Sunucu bayt aralığı isteklerini reddetti."
+  },
+  "errTimeout": {
+    "message": "Bağlantı zaman aşımına uğradı."
+  },
+  "errNetwork": {
+    "message": "Ağ bağlantısı başarısız oldu."
+  },
+  "errDns": {
+    "message": "Medya ana bilgisayarı çözümlenemedi."
+  },
+  "errDiskFull": {
+    "message": "İndirilenler için yeterli disk alanı yok."
+  },
+  "errAria2cGeneric": {
+    "message": "aria2c indirmesi başarısız oldu."
+  },
+  "errFfmpegNotFound": {
+    "message": "ffmpeg bulunamadı. Video ve sesi birleştirmek için ffmpeg.exe dosyasını StreamGrab klasörüne veya PATH'e ekleyin."
+  },
+  "errMuxFailed": {
+    "message": "ffmpeg ile video ve ses birleştirilemedi."
+  },
+  "btnShowLog": {
+    "message": "Günlüğü göster"
+  },
+  "btnCopyLog": {
+    "message": "Günlüğü kopyala"
+  },
+  "btnCopiedLog": {
+    "message": "Günlük kopyalandı ✓"
+  },
+  "badgeMetaStream": {
+    "message": "Meta Video"
+  },
+  "metaTracksAv": {
+    "message": "Video + Ses"
+  },
+  "metaTracksVideo": {
+    "message": "Yalnızca video"
+  },
+  "metaTracksTooltip": {
+    "message": "Parçalar"
+  },
+  "badgeBlobVideo": {
+    "message": "Blob Video"
+  },
+  "errBlobMse": {
+    "message": "Bu blob: video MediaSource (MSE) kullanıyor ve fetch ile doğrudan okunamıyor. Ağ akışını yakalamak için videoyu oynatın veya yenileyin."
+  },
+  "errBlobUnavailable": {
+    "message": "Bu blob: video sekmeden okunamadı (iptal edilmiş veya kaldırılmış olabilir)."
+  },
+  "badgeTikTokVideo": {
+    "message": "TikTok Video"
+  },
+  "depsHeading": {
+    "message": "Bağımlılıklar"
+  },
+  "depsRefreshTooltip": {
+    "message": "Bağımlılık durumunu yenile"
+  },
+  "depsChecking": {
+    "message": "Denetleniyor…"
+  },
+  "depsMissing": {
+    "message": "Eksik"
+  },
+  "depsBtnInstall": {
+    "message": "Kur"
+  },
+  "depsBtnUpdate": {
+    "message": "Güncelle"
+  },
+  "depsInstalling": {
+    "message": "Kuruluyor…"
+  },
+  "depsUpdating": {
+    "message": "Güncelleniyor…"
+  },
+  "depsInstalled": {
+    "message": "Kuruldu"
+  },
+  "depsUpdated": {
+    "message": "Güncellendi"
+  },
+  "depsUpToDate": {
+    "message": "Güncel"
+  },
+  "depsWingetMissing": {
+    "message": "winget kullanılamıyor. Microsoft Store'dan App Installer yükleyin."
+  },
+  "btnDownloadInYtSniper": {
+    "message": "YT-Sniper ile İndir"
+  },
+  "btnOpeningYtSniper": {
+    "message": "YT-Sniper açılıyor…"
+  },
+  "statusSentToYtSniper": {
+    "message": "YT-Sniper uygulamasına gönderildi"
+  },
+  "errBridgeMissing": {
+    "message": "YT-Sniper köprü bildirimi (bridge.json) bulunamadı. Kaydetmek için YT-Sniper uygulamasını bir kez açın."
+  },
+  "errBridgeInvalid": {
+    "message": "YT-Sniper köprü bildirimi (bridge.json) geçersiz. YT-Sniper uygulamasını açıp Köprüyü Güncelle düğmesine tıklayın."
+  },
+  "errBridgeExeMissing": {
+    "message": "YT-Sniper yürütülebilir dosyası kayıtlı yolda bulunamadı. YT-Sniper uygulamasını açıp Köprüyü Güncelle düğmesine tıklayın."
+  },
+  "errBridgeStreamGrabOutdated": {
+    "message": "StreamGrab güncel değil. YT-Sniper kullanmak için v$MIN$ veya daha yeni bir sürüme güncelleyin.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "errBridgeIncompatible": {
+    "message": "YT-Sniper ve StreamGrab köprü sürümleri uyumsuz. Her iki uygulamayı da güncelleyin."
+  },
+  "errBridgeInvalidUrl": {
+    "message": "Bu YouTube URL adresi YT-Sniper uygulamasına gönderilemiyor."
+  },
+  "errBridgeLaunchFailed": {
+    "message": "YT-Sniper başlatılamadı."
+  },
+  "linkGetOnGitHub": {
+    "message": "GitHub'dan edinin"
+  }
 }

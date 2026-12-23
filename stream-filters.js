@@ -258,6 +258,18 @@ export function isMetaCdnHost(host) {
     h === 'cdninstagram.com' || h.endsWith('.cdninstagram.com');
 }
 
+/** True for Meta web app pages where MSE streams are captured as META VIDEO cards. */
+export function isMetaPageUrl(url) {
+  const u = parseUrl(url);
+  if (!u) return false;
+  const h = u.hostname.toLowerCase();
+  return h === 'threads.com' || h.endsWith('.threads.com') ||
+    h === 'threads.net' || h.endsWith('.threads.net') ||
+    h === 'instagram.com' || h.endsWith('.instagram.com') ||
+    h === 'facebook.com' || h.endsWith('.facebook.com') ||
+    h === 'fb.com' || h.endsWith('.fb.com');
+}
+
 /**
  * Drop ONLY bytestart/byteend at the raw query-string level.
  * Never rebuild with URLSearchParams, which re-encodes characters and breaks signed Meta URLs.
@@ -463,4 +475,96 @@ export function buildYtDlpCommand(tabUrl, manifestUrl, quality = 'best') {
   if (tabUrl) parts.push('--referer', `"${esc(tabUrl)}"`);
   parts.push(`"${esc(manifestUrl)}"`);
   return parts.join(' ');
+}
+
+// --- SG-1 YT-Sniper bridge: YouTube route whitelist & collection badge ---
+
+const YOUTUBE_BRIDGE_HOSTS = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+  'gaming.youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+  'youtu.be',
+  'www.youtu.be',
+]);
+const YT_ID_TOKEN_RE = /^[\w-]{4,}$/;
+const YT_CHANNEL_HANDLE_RE = /^@[\w.-]{1,100}$/;
+const YT_CHANNEL_NAME_RE = /^[\w.-]{2,100}$/;
+const YT_CHANNEL_TABS = new Set(['featured', 'videos', 'shorts', 'streams']);
+
+/**
+ * Classify a URL against the supported YouTube route whitelist for YT-Sniper handoff.
+ * Returns null for unsupported routes (home, search, feed, /playlists index, non-YouTube URLs).
+ */
+export function classifyYouTubeRoute(url) {
+  const u = parseUrl(url);
+  if (!u) return null;
+  const host = u.hostname.toLowerCase();
+  if (!YOUTUBE_BRIDGE_HOSTS.has(host)) return null;
+
+  const segments = u.pathname.split('/').filter(Boolean);
+  if (host === 'youtu.be' || host === 'www.youtu.be') {
+    if (segments.length >= 1 && YT_ID_TOKEN_RE.test(segments[0])) {
+      return { kind: 'single', isCollection: false, url: u.toString() };
+    }
+    return null;
+  }
+
+  if (!segments.length) return null;
+  const head = segments[0].toLowerCase();
+
+  if (head === 'watch') {
+    const v = u.searchParams.get('v')?.trim();
+    const list = u.searchParams.get('list')?.trim();
+    if (v) return { kind: 'single', isCollection: false, url: u.toString() };
+    if (list) return { kind: 'playlist', isCollection: true, url: u.toString() };
+    return null;
+  }
+  if (head === 'playlist') {
+    const list = u.searchParams.get('list')?.trim();
+    return list ? { kind: 'playlist', isCollection: true, url: u.toString() } : null;
+  }
+  if (head === 'show') {
+    return segments.length >= 2 && YT_ID_TOKEN_RE.test(segments[1])
+      ? { kind: 'show', isCollection: true, url: u.toString() }
+      : null;
+  }
+  if (head === 'shorts' || head === 'live' || head === 'embed' || head === 'v' || head === 'clip') {
+    return segments.length >= 2 && YT_ID_TOKEN_RE.test(segments[1])
+      ? { kind: 'single', isCollection: false, url: u.toString() }
+      : null;
+  }
+
+  let rest = null;
+  if (YT_CHANNEL_HANDLE_RE.test(segments[0])) {
+    rest = segments.slice(1);
+  } else if ((head === 'channel' || head === 'c' || head === 'user') && segments.length >= 2 && YT_CHANNEL_NAME_RE.test(segments[1])) {
+    rest = segments.slice(2);
+  }
+  if (rest !== null) {
+    if (rest.length === 0) return { kind: 'channel', isCollection: true, url: u.toString() };
+    if (rest.length === 1 && YT_CHANNEL_TABS.has(rest[0].toLowerCase())) {
+      return { kind: 'channel', isCollection: true, url: u.toString() };
+    }
+  }
+  return null;
+}
+
+export const isSupportedYouTubeRoute = (url) => classifyYouTubeRoute(url) !== null;
+
+/** True for any YouTube host where MSE blob: entries should be suppressed. */
+export function isYouTubePageUrl(url) {
+  const u = parseUrl(url);
+  return !!u && YOUTUBE_BRIDGE_HOSTS.has(u.hostname.toLowerCase());
+}
+
+/** Format thumbnail duration `<badge-shape>` count as a compact badge capped at `50+` (falls back to `1`). */
+export function formatYtCollectionBadge(count) {
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) return '1';
+  if (n > 50) return '50+';
+  return String(Math.floor(n));
 }

@@ -1,150 +1,425 @@
 {
-  "extName": { "message": "StreamGrab — Pengunduh HLS, DASH & MP4" },
-  "extDescription": { "message": "Mendeteksi HLS non-DRM, MPEG-DASH, embed Vimeo, dan MP4/WebM langsung; mendukung unduhan multi-thread aria2c/browser dan yt-dlp." },
-  "popupTitle": { "message": "StreamGrab" },
+  "extName": {
+    "message": "StreamGrab — Pengunduh HLS, DASH & MP4"
+  },
+  "extDescription": {
+    "message": "Mendeteksi HLS non-DRM, MPEG-DASH, embed Vimeo, dan MP4/WebM langsung; mendukung unduhan multi-thread aria2c/browser dan yt-dlp."
+  },
+  "popupTitle": {
+    "message": "StreamGrab"
+  },
   "foundCount": {
     "message": "$COUNT$ ditemukan",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "clearBtn": { "message": "hapus" },
-  "settingsTooltip": { "message": "Pengaturan unduhan" },
-  "mp4ModeLabel": { "message": "Mode MP4" },
-  "mp4ModeAuto": { "message": "Otomatis (aria2c → Multi → Standar)" },
-  "mp4ModeBrowser": { "message": "Multi-Thread Browser" },
-  "mp4ModeStandard": { "message": "Standar Single-Thread" },
-  "aria2cReady": { "message": "aria2c siap" },
-  "aria2cUnavailable": { "message": "aria2c nonaktif" },
-  "emptyState": { "message": "Belum ada stream terdeteksi. Putar video lalu buka kembali popup ini." },
-  "defaultVideoTitle": { "message": "video" },
-  "badgeVimeoPlayer": { "message": "Pemutar Vimeo" },
-  "badgeVimeoMaster": { "message": "Master Vimeo" },
-  "badgeHlsStream": { "message": "Stream HLS" },
-  "badgeDashManifest": { "message": "Manifes DASH" },
+  "clearBtn": {
+    "message": "hapus"
+  },
+  "settingsTooltip": {
+    "message": "Pengaturan unduhan"
+  },
+  "mp4ModeLabel": {
+    "message": "Mode MP4"
+  },
+  "mp4ModeAuto": {
+    "message": "Otomatis (aria2c → Multi → Standar)"
+  },
+  "mp4ModeBrowser": {
+    "message": "Multi-Thread Browser"
+  },
+  "mp4ModeStandard": {
+    "message": "Standar Single-Thread"
+  },
+  "aria2cReady": {
+    "message": "aria2c siap"
+  },
+  "aria2cUnavailable": {
+    "message": "aria2c nonaktif"
+  },
+  "emptyState": {
+    "message": "Belum ada stream terdeteksi. Putar video lalu buka kembali popup ini."
+  },
+  "defaultVideoTitle": {
+    "message": "video"
+  },
+  "badgeVimeoPlayer": {
+    "message": "Pemutar Vimeo"
+  },
+  "badgeVimeoMaster": {
+    "message": "Master Vimeo"
+  },
+  "badgeHlsStream": {
+    "message": "Stream HLS"
+  },
+  "badgeDashManifest": {
+    "message": "Manifes DASH"
+  },
   "metaQualities": {
     "message": "$COUNT$ kualitas",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "metaSegments": {
     "message": "$COUNT$ segmen",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "metaLive": { "message": "LIVE" },
-  "qualityTooltip": { "message": "Kualitas" },
-  "qualityBest": { "message": "Terbaik" },
-  "qualityAudio": { "message": "Hanya audio" },
-  "drmProtectedPrefix": { "message": "🔒 Dilindungi DRM - Tidak Dapat Diunduh" },
-  "btnDownload": { "message": "Unduh" },
+  "metaLive": {
+    "message": "LIVE"
+  },
+  "qualityTooltip": {
+    "message": "Kualitas"
+  },
+  "qualityBest": {
+    "message": "Terbaik"
+  },
+  "qualityAudio": {
+    "message": "Hanya audio"
+  },
+  "drmProtectedPrefix": {
+    "message": "🔒 Dilindungi DRM - Tidak Dapat Diunduh"
+  },
+  "btnDownload": {
+    "message": "Unduh"
+  },
   "btnDownloadFormat": {
     "message": "Unduh $FORMAT$",
-    "placeholders": { "format": { "content": "$1" } }
+    "placeholders": {
+      "format": {
+        "content": "$1"
+      }
+    }
   },
-  "btnStarting": { "message": "Memulai…" },
-  "btnDownloading": { "message": "Mengunduh…" },
+  "btnStarting": {
+    "message": "Memulai…"
+  },
+  "btnDownloading": {
+    "message": "Mengunduh…"
+  },
   "btnDownloadingPct": {
     "message": "Mengunduh $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
-  "btnMerging": { "message": "Menggabungkan…" },
-  "btnCancel": { "message": "Batal" },
-  "btnCopyYtDlp": { "message": "Salin cmd yt-dlp" },
-  "btnCopiedCmd": { "message": "Tersalin ✓" },
-  "statusStarting": { "message": "Memulai…" },
-  "statusProbing": { "message": "Memeriksa dukungan Range…" },
-  "statusDownloading": { "message": "Mengunduh…" },
+  "btnMerging": {
+    "message": "Menggabungkan…"
+  },
+  "btnCancel": {
+    "message": "Batal"
+  },
+  "btnCopyYtDlp": {
+    "message": "Salin cmd yt-dlp"
+  },
+  "btnCopiedCmd": {
+    "message": "Tersalin ✓"
+  },
+  "statusStarting": {
+    "message": "Memulai…"
+  },
+  "statusProbing": {
+    "message": "Memeriksa dukungan Range…"
+  },
+  "statusDownloading": {
+    "message": "Mengunduh…"
+  },
   "statusDownloadingPct": {
     "message": "Mengunduh $PCT$%",
-    "placeholders": { "pct": { "content": "$1" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
   },
   "statusDownloadingEta": {
     "message": "Mengunduh $PCT$% · $ETA$",
-    "placeholders": { "pct": { "content": "$1" }, "eta": { "content": "$2" } }
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      },
+      "eta": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaSeconds": {
     "message": "~$SEC$d tersisa",
-    "placeholders": { "sec": { "content": "$1" } }
+    "placeholders": {
+      "sec": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutes": {
     "message": "~$MIN$m tersisa",
-    "placeholders": { "min": { "content": "$1" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaMinutesSeconds": {
     "message": "~$MIN$m $SEC$d tersisa",
-    "placeholders": { "min": { "content": "$1" }, "sec": { "content": "$2" } }
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "sec": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaHours": {
     "message": "~$HR$j tersisa",
-    "placeholders": { "hr": { "content": "$1" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      }
+    }
   },
   "statusEtaHoursMinutes": {
     "message": "~$HR$j $MIN$m tersisa",
-    "placeholders": { "hr": { "content": "$1" }, "min": { "content": "$2" } }
+    "placeholders": {
+      "hr": {
+        "content": "$1"
+      },
+      "min": {
+        "content": "$2"
+      }
+    }
   },
   "statusEtaRaw": {
     "message": "~$RAW$ tersisa",
-    "placeholders": { "raw": { "content": "$1" } }
+    "placeholders": {
+      "raw": {
+        "content": "$1"
+      }
+    }
   },
-  "statusMerging": { "message": "Menggabungkan video & audio…" },
-  "statusSavedDownloads": { "message": "Disimpan ke Downloads" },
-  "statusSavedFile": { "message": "Disimpan ke disk" },
-  "statusAlreadyDownloads": { "message": "Sudah ada di Downloads" },
-  "statusCancelled": { "message": "Dibatalkan" },
-  "statusFallbackStandard": { "message": "Unduhan browser standar dimulai" },
-  "statusTierAria2c": { "message": "aria2c ×8" },
+  "statusMerging": {
+    "message": "Menggabungkan video & audio…"
+  },
+  "statusSavedDownloads": {
+    "message": "Disimpan ke Downloads"
+  },
+  "statusSavedFile": {
+    "message": "Disimpan ke disk"
+  },
+  "statusAlreadyDownloads": {
+    "message": "Sudah ada di Downloads"
+  },
+  "statusCancelled": {
+    "message": "Dibatalkan"
+  },
+  "statusFallbackStandard": {
+    "message": "Unduhan browser standar dimulai"
+  },
+  "statusTierAria2c": {
+    "message": "aria2c ×8"
+  },
   "statusTierBrowserMt": {
     "message": "Browser ×$THREADS$",
-    "placeholders": { "threads": { "content": "$1" } }
+    "placeholders": {
+      "threads": {
+        "content": "$1"
+      }
+    }
   },
-  "errNativeNotInstalled": { "message": "Host natif belum terdaftar. Jalankan native-host\\install.bat dengan ID Ekstensi lalu muat ulang." },
-  "errNativeDisconnected": { "message": "Host natif terputus tiba-tiba." },
-  "errDownloadFailed": { "message": "Unduhan gagal" },
-  "transferTitle": { "message": "StreamGrab — Unduhan Multi-Thread" },
-  "transferHeading": { "message": "MP4 Multi-Thread Browser" },
-  "transferReadyHint": { "message": "Klik di bawah untuk memilih lokasi simpan dan memulai transfer paralel." },
-  "transferChooseSaveBtn": { "message": "Pilih Lokasi & Mulai" },
-  "transferMissingJob": { "message": "Tugas transfer tidak ditemukan atau kedaluwarsa." },
-  "transferCloseBtn": { "message": "Tutup" },
-  "transferFallbackBtn": { "message": "Gunakan Unduhan Standar" },
+  "errNativeNotInstalled": {
+    "message": "Host natif belum terdaftar. Jalankan native-host\\install.bat dengan ID Ekstensi lalu muat ulang."
+  },
+  "errNativeDisconnected": {
+    "message": "Host natif terputus tiba-tiba."
+  },
+  "errDownloadFailed": {
+    "message": "Unduhan gagal"
+  },
+  "transferTitle": {
+    "message": "StreamGrab — Unduhan Multi-Thread"
+  },
+  "transferHeading": {
+    "message": "MP4 Multi-Thread Browser"
+  },
+  "transferReadyHint": {
+    "message": "Klik di bawah untuk memilih lokasi simpan dan memulai transfer paralel."
+  },
+  "transferChooseSaveBtn": {
+    "message": "Pilih Lokasi & Mulai"
+  },
+  "transferMissingJob": {
+    "message": "Tugas transfer tidak ditemukan atau kedaluwarsa."
+  },
+  "transferCloseBtn": {
+    "message": "Tutup"
+  },
+  "transferFallbackBtn": {
+    "message": "Gunakan Unduhan Standar"
+  },
   "errHttpDenied": {
     "message": "Akses ditolak (HTTP $CODE$) — tautan atau cookie mungkin kedaluwarsa.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpNotFound": {
     "message": "Media tidak ditemukan (HTTP $CODE$) — tautan mungkin kedaluwarsa.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
   "errHttpStatus": {
     "message": "Server mengembalikan HTTP $CODE$.",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
-  "errRangeUnsupported": { "message": "Server menolak permintaan rentang byte." },
-  "errTimeout": { "message": "Koneksi habis waktu." },
-  "errNetwork": { "message": "Koneksi jaringan gagal." },
-  "errDns": { "message": "Tidak dapat menemukan host media." },
-  "errDiskFull": { "message": "Ruang disk di Downloads tidak cukup." },
-  "errAria2cGeneric": { "message": "Unduhan aria2c gagal." },
-  "errFfmpegNotFound": { "message": "ffmpeg tidak ditemukan. Letakkan ffmpeg.exe di folder StreamGrab atau PATH untuk menggabungkan video dan audio." },
-  "errMuxFailed": { "message": "Gagal menggabungkan video dan audio dengan ffmpeg." },
-  "btnShowLog": { "message": "Tampilkan log" },
-  "btnCopyLog": { "message": "Salin log" },
-  "btnCopiedLog": { "message": "Log disalin ✓" },
-  "badgeMetaStream": { "message": "Meta Video" },
-  "metaTracksAv": { "message": "Video + Audio" },
-  "metaTracksVideo": { "message": "Video saja" },
-  "metaTracksTooltip": { "message": "Trek" },
-  "badgeBlobVideo": { "message": "Blob Video" },
-  "errBlobMse": { "message": "Video blob: ini menggunakan MediaSource (MSE) dan tidak dapat dibaca langsung melalui fetch. Putar atau muat ulang video untuk menangkap aliran jaringan." },
-  "errBlobUnavailable": { "message": "Tidak dapat membaca video blob: ini dari tab (mungkin telah dicabut atau dilepas)." },
-  "badgeTikTokVideo": { "message": "TikTok Video" },
-  "depsHeading": { "message": "Dependensi" },
-  "depsRefreshTooltip": { "message": "Segarkan status dependensi" },
-  "depsChecking": { "message": "Memeriksa…" },
-  "depsMissing": { "message": "Tidak ada" },
-  "depsBtnInstall": { "message": "Instal" },
-  "depsBtnUpdate": { "message": "Perbarui" },
-  "depsInstalling": { "message": "Menginstal…" },
-  "depsUpdating": { "message": "Memperbarui…" },
-  "depsInstalled": { "message": "Terinstal" },
-  "depsUpdated": { "message": "Diperbarui" },
-  "depsUpToDate": { "message": "Sudah terbaru" },
-  "depsWingetMissing": { "message": "winget tidak tersedia. Instal App Installer dari Microsoft Store." }
+  "errRangeUnsupported": {
+    "message": "Server menolak permintaan rentang byte."
+  },
+  "errTimeout": {
+    "message": "Koneksi habis waktu."
+  },
+  "errNetwork": {
+    "message": "Koneksi jaringan gagal."
+  },
+  "errDns": {
+    "message": "Tidak dapat menemukan host media."
+  },
+  "errDiskFull": {
+    "message": "Ruang disk di Downloads tidak cukup."
+  },
+  "errAria2cGeneric": {
+    "message": "Unduhan aria2c gagal."
+  },
+  "errFfmpegNotFound": {
+    "message": "ffmpeg tidak ditemukan. Letakkan ffmpeg.exe di folder StreamGrab atau PATH untuk menggabungkan video dan audio."
+  },
+  "errMuxFailed": {
+    "message": "Gagal menggabungkan video dan audio dengan ffmpeg."
+  },
+  "btnShowLog": {
+    "message": "Tampilkan log"
+  },
+  "btnCopyLog": {
+    "message": "Salin log"
+  },
+  "btnCopiedLog": {
+    "message": "Log disalin ✓"
+  },
+  "badgeMetaStream": {
+    "message": "Meta Video"
+  },
+  "metaTracksAv": {
+    "message": "Video + Audio"
+  },
+  "metaTracksVideo": {
+    "message": "Video saja"
+  },
+  "metaTracksTooltip": {
+    "message": "Trek"
+  },
+  "badgeBlobVideo": {
+    "message": "Blob Video"
+  },
+  "errBlobMse": {
+    "message": "Video blob: ini menggunakan MediaSource (MSE) dan tidak dapat dibaca langsung melalui fetch. Putar atau muat ulang video untuk menangkap aliran jaringan."
+  },
+  "errBlobUnavailable": {
+    "message": "Tidak dapat membaca video blob: ini dari tab (mungkin telah dicabut atau dilepas)."
+  },
+  "badgeTikTokVideo": {
+    "message": "TikTok Video"
+  },
+  "depsHeading": {
+    "message": "Dependensi"
+  },
+  "depsRefreshTooltip": {
+    "message": "Segarkan status dependensi"
+  },
+  "depsChecking": {
+    "message": "Memeriksa…"
+  },
+  "depsMissing": {
+    "message": "Tidak ada"
+  },
+  "depsBtnInstall": {
+    "message": "Instal"
+  },
+  "depsBtnUpdate": {
+    "message": "Perbarui"
+  },
+  "depsInstalling": {
+    "message": "Menginstal…"
+  },
+  "depsUpdating": {
+    "message": "Memperbarui…"
+  },
+  "depsInstalled": {
+    "message": "Terinstal"
+  },
+  "depsUpdated": {
+    "message": "Diperbarui"
+  },
+  "depsUpToDate": {
+    "message": "Sudah terbaru"
+  },
+  "depsWingetMissing": {
+    "message": "winget tidak tersedia. Instal App Installer dari Microsoft Store."
+  },
+  "btnDownloadInYtSniper": {
+    "message": "Unduh di YT-Sniper"
+  },
+  "btnOpeningYtSniper": {
+    "message": "Membuka YT-Sniper…"
+  },
+  "statusSentToYtSniper": {
+    "message": "Terkirim ke YT-Sniper"
+  },
+  "errBridgeMissing": {
+    "message": "Manifes bridge YT-Sniper (bridge.json) tidak ditemukan. Buka YT-Sniper sekali untuk mendaftarkannya."
+  },
+  "errBridgeInvalid": {
+    "message": "Manifes bridge YT-Sniper (bridge.json) tidak valid. Buka YT-Sniper lalu klik Perbarui Bridge."
+  },
+  "errBridgeExeMissing": {
+    "message": "File aplikasi YT-Sniper tidak ditemukan di jalur terdaftar. Buka YT-Sniper lalu klik Perbarui Bridge."
+  },
+  "errBridgeStreamGrabOutdated": {
+    "message": "StreamGrab sudah usang. Perbarui ke v$MIN$ atau lebih baru untuk menggunakan YT-Sniper.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      }
+    }
+  },
+  "errBridgeIncompatible": {
+    "message": "Versi bridge YT-Sniper dan StreamGrab tidak kompatibel. Perbarui kedua aplikasi."
+  },
+  "errBridgeInvalidUrl": {
+    "message": "URL YouTube ini tidak dapat dikirim ke YT-Sniper."
+  },
+  "errBridgeLaunchFailed": {
+    "message": "Gagal menjalankan YT-Sniper."
+  },
+  "linkGetOnGitHub": {
+    "message": "Dapatkan di GitHub"
+  }
 }

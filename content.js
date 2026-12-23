@@ -27,6 +27,42 @@
   const TIKTOK_VIDEO_RE = /^https:\/\/(?:www\.)?tiktok\.com\/@[^/]+\/video\/\d+(?:\/|[?#]|$)/i;
   const isTikTokVideo = (url) => TIKTOK_VIDEO_RE.test(String(url || ''));
 
+  const META_PAGE_HOST_RE = /(?:^|\.)(?:threads\.(?:com|net)|instagram\.com|facebook\.com|fb\.com)$/i;
+  const isMetaPage = (url) => {
+    try { return META_PAGE_HOST_RE.test(new URL(url).hostname); } catch { return false; }
+  };
+
+  const YT_PAGE_HOST_RE = /(?:^|\.)(?:youtube(?:-nocookie)?\.com|youtu\.be)$/i;
+  let lastYtSig = '';
+  let ytCountTimer = null;
+
+  function countYouTubeDurationBadges() {
+    const root = document.querySelector('ytd-page-manager') || document;
+    const nodes = root.querySelectorAll('badge-shape.ytBadgeShapeThumbnailBadge');
+    let count = 0;
+    for (const el of nodes) {
+      if (el.closest('[hidden]') || !el.getClientRects().length) continue;
+      const text = (el.querySelector('.ytBadgeShapeText')?.textContent || el.textContent || '').trim();
+      if (/^\d{1,3}(?::\d{2}){1,2}$/.test(text)) count++;
+    }
+    return count;
+  }
+
+  function reportYtCount() {
+    if (window !== window.top || !YT_PAGE_HOST_RE.test(location.hostname)) return;
+    const count = countYouTubeDurationBadges();
+    const sig = `${location.href}|${count}`;
+    if (sig === lastYtSig) return;
+    lastYtSig = sig;
+    chrome.runtime.sendMessage({ type: 'yt-badge-sync', url: location.href, count }).catch(() => {});
+  }
+
+  function scheduleYtCountReport() {
+    if (window !== window.top || !YT_PAGE_HOST_RE.test(location.hostname)) return;
+    if (ytCountTimer) clearTimeout(ytCountTimer);
+    ytCountTimer = setTimeout(reportYtCount, 300);
+  }
+
   const seen = new Set();
   const seenBlobs = new Map(); // blobUrl -> last signature string
   const pendingObjectUrls = new Map(); // objUrl -> revoke timer id
@@ -169,8 +205,10 @@
   }
 
   function scanBlobs() {
-    // TikTok video pages use MSE-backed blob: URLs; suppress them in favor of the TIKTOK VIDEO card.
+    // Suppress MSE blob: entries on TikTok video and Meta/Threads pages where dedicated cards are used.
     if (isTikTokVideo(location.href)) return;
+    if (isMetaPage(location.href)) return;
+    if (YT_PAGE_HOST_RE.test(location.hostname)) return;
     const videos = Array.from(document.querySelectorAll('video'));
     const candidates = [];
     for (const v of videos) {
@@ -264,6 +302,7 @@
     if (items.length) {
       chrome.runtime.sendMessage({ type: 'content-found', items, title: document.title }).catch(() => {});
     }
+    reportYtCount();
     scanBlobs();
   }
 
@@ -278,6 +317,10 @@
       revokeNow(msg.blobUrl);
       sendResponse({ ok: true });
     }
+    if (msg?.type === 'sg-yt-count') {
+      if (window !== window.top) return;
+      sendResponse({ ok: true, count: countYouTubeDurationBadges() });
+    }
   });
 
   scan();
@@ -289,5 +332,10 @@
   });
   document.addEventListener('loadedmetadata', scanBlobs, true);
   document.addEventListener('play', scanBlobs, true);
+  if (window === window.top && YT_PAGE_HOST_RE.test(location.hostname)) {
+    window.addEventListener('yt-navigate-finish', scheduleYtCountReport);
+    window.addEventListener('yt-page-data-updated', scheduleYtCountReport);
+    window.addEventListener('scroll', scheduleYtCountReport, { passive: true });
+  }
   setInterval(scan, 4000);
 })();

@@ -288,3 +288,142 @@ export function isUpToDateOutput(text, exitCode) {
   if (WINGET_UP_TO_DATE_CODES.has(Number(exitCode))) return true;
   return UP_TO_DATE_RE.test(String(text || ''));
 }
+
+// --- SG-1 YT-Sniper cross-project bridge contract ---
+
+export const BRIDGE_VERSION = '1.0.0';
+export const BRIDGE_SUPPORTED_MAJOR = 1;
+
+const BRIDGE_YT_HOSTS = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+  'gaming.youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+  'youtu.be',
+  'www.youtu.be',
+]);
+
+/** Parse a numeric semver string (e.g. "2.2.0") into integer parts, or null if invalid. */
+export function parseSemver(value) {
+  if (typeof value !== 'string') return null;
+  const m = /^v?(\d+(?:\.\d+)*)/.exec(value.trim());
+  if (!m) return null;
+  return m[1].split('.').map((part) => Number(part));
+}
+
+/** Compare two numeric semver strings; returns -1, 0, 1, or null if invalid. */
+export function compareSemver(left, right) {
+  const a = parseSemver(left);
+  const b = parseSemver(right);
+  if (!a || !b) return null;
+  const width = Math.max(a.length, b.length);
+  for (let i = 0; i < width; i++) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (x < y) return -1;
+    if (x > y) return 1;
+  }
+  return 0;
+}
+
+/** Validate that a bridge target URL is a clean http(s) YouTube URL safe to pass as a CLI arg. */
+export function isSafeBridgeTargetUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return false;
+  const s = rawUrl.trim();
+  if (!s || s.startsWith('-') || /[\x00-\x1f\x7f\s]/.test(s)) return false;
+  let u;
+  try {
+    u = new URL(s);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  return BRIDGE_YT_HOSTS.has(u.hostname.toLowerCase());
+}
+
+/**
+ * Validate a parsed bridge.json manifest against StreamGrab's version and supported protocol.
+ * Returns { ok: true, exePath, launchArgs, ... } or { ok: false, code, message, ... }.
+ */
+export function validateBridgeManifest(
+  manifest,
+  { streamgrabVersion = null, supportedBridgeMajor = BRIDGE_SUPPORTED_MAJOR } = {},
+) {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return { ok: false, code: 'BRIDGE_INVALID', message: 'bridge.json must be a JSON object.' };
+  }
+  const exePath = typeof manifest.exe_path === 'string' ? manifest.exe_path.trim() : '';
+  if (!exePath) {
+    return { ok: false, code: 'BRIDGE_INVALID', message: 'bridge.json is missing exe_path.' };
+  }
+  const rawArgs = manifest.launch_args ?? [];
+  if (!Array.isArray(rawArgs) || !rawArgs.every((a) => typeof a === 'string')) {
+    return { ok: false, code: 'BRIDGE_INVALID', message: 'bridge.json launch_args must be an array of strings.' };
+  }
+
+  const bridgeVersion = typeof manifest.bridge_version === 'string' ? manifest.bridge_version.trim() : '';
+  const bvParts = parseSemver(bridgeVersion);
+  if (!bvParts) {
+    return { ok: false, code: 'BRIDGE_INVALID', message: 'bridge.json is missing a valid bridge_version.' };
+  }
+  if (bvParts[0] < supportedBridgeMajor) {
+    return {
+      ok: false,
+      code: 'YTSNIPER_OUTDATED',
+      bridge_version: bridgeVersion,
+      message: `YT-Sniper bridge protocol v${bridgeVersion} is older than supported major v${supportedBridgeMajor}.`,
+    };
+  }
+  if (bvParts[0] > supportedBridgeMajor) {
+    return {
+      ok: false,
+      code: 'BRIDGE_INCOMPATIBLE',
+      bridge_version: bridgeVersion,
+      message: `YT-Sniper bridge protocol v${bridgeVersion} is incompatible with this StreamGrab version.`,
+    };
+  }
+
+  const minSg = typeof manifest.min_streamgrab_version === 'string' ? manifest.min_streamgrab_version.trim() : '';
+  if (minSg && streamgrabVersion) {
+    const cmp = compareSemver(streamgrabVersion, minSg);
+    if (cmp === null || cmp < 0) {
+      return {
+        ok: false,
+        code: 'STREAMGRAB_OUTDATED',
+        min_version: minSg,
+        current_version: streamgrabVersion,
+        message: `StreamGrab v${streamgrabVersion} is older than required v${minSg}.`,
+      };
+    }
+  }
+
+  const caps = manifest.capabilities && typeof manifest.capabilities === 'object' ? manifest.capabilities : {};
+  if (caps.supports_fetch === false) {
+    return {
+      ok: false,
+      code: 'BRIDGE_INCOMPATIBLE',
+      bridge_version: bridgeVersion,
+      message: 'YT-Sniper does not advertise --fetch support.',
+    };
+  }
+
+  return {
+    ok: true,
+    exePath,
+    launchArgs: rawArgs,
+    version: typeof manifest.version === 'string' ? manifest.version.trim() : null,
+    bridgeVersion,
+    minStreamgrabVersion: minSg || null,
+    capabilities: caps,
+  };
+}
+
+/** Build the argv array used to launch YT-Sniper with --fetch <url>. */
+export function buildBridgeLaunchArgs(launchArgs, targetUrl) {
+  const base = Array.isArray(launchArgs) ? [...launchArgs] : [];
+  base.push('--fetch', String(targetUrl));
+  return base;
+}
