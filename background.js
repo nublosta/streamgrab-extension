@@ -6,6 +6,7 @@ import {
   evaluateProgressiveMedia,
   isFragmentedMediaUrl,
   isManifestKind,
+  isTikTokVideoUrl,
   isVimeoCdnJsonUrl,
   makeMetaJobKey,
   makeNativeJobKey,
@@ -34,8 +35,9 @@ async function loadStreams(tabId) {
 // Serialize storage writes so concurrent requests don't clobber each other.
 let queue = Promise.resolve();
 
-function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
-  if (!url || !kind || tabId == null || tabId < 0) return;
+function addStream(tabId, rawUrl, headers = {}, pageTitle, kind, extra = {}) {
+  if (!rawUrl || !kind || tabId == null || tabId < 0) return;
+  const url = kind === 'tiktok-video' ? rawUrl.split(/[?#]/)[0].replace(/\/+$/, '') : rawUrl;
   const dedupeKey = buildDedupeKey(url, kind);
   queue = queue
     .then(async () => {
@@ -44,6 +46,11 @@ function addStream(tabId, url, headers = {}, pageTitle, kind, extra = {}) {
       if (kind === 'vimeo' && isVimeoCdnJsonUrl(url) && list.some((s) => s.kind === 'vimeo-player')) return;
       if (kind === 'vimeo-player') {
         list = list.filter((s) => !(s.kind === 'vimeo' && isVimeoCdnJsonUrl(s.url)));
+      }
+      // On TikTok video pages, suppress MSE blob: entries and keep only the current video card.
+      if (kind === 'blob' && list.some((s) => s.kind === 'tiktok-video')) return;
+      if (kind === 'tiktok-video') {
+        list = list.filter((s) => s.kind !== 'blob' && (s.kind !== 'tiktok-video' || s.dedupeKey === dedupeKey));
       }
       const existing = list.find((s) => s.dedupeKey === dedupeKey || s.url === url);
       if (existing) {
@@ -766,7 +773,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const hdrs = tabUrl ? { Referer: tabUrl } : {};
           const items = msg.items ?? (msg.urls ?? []).map((url) => ({ url, fromVideoElement: false }));
           for (const item of items) {
-            const manifestKind = detectManifestKind(item.url, null, item.fromVideoElement ? undefined : 'sub_frame');
+            const rt = isTikTokVideoUrl(item.url) ? 'main_frame' : (item.fromVideoElement ? undefined : 'sub_frame');
+            const manifestKind = detectManifestKind(item.url, null, rt);
             if (manifestKind) {
               addStream(sender.tab.id, item.url, hdrs, msg.title, manifestKind, { tabUrl });
             } else if (item.fromVideoElement) {
@@ -782,6 +790,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'blob-found': {
         if (sender.tab?.id != null && Array.isArray(msg.items)) {
           const tabUrl = sender.tab.url ?? sender.url;
+          if (isTikTokVideoUrl(tabUrl)) return sendResponse({ ok: true });
           for (const item of msg.items) {
             if (typeof item?.url !== 'string' || !item.url.startsWith('blob:')) continue;
             addStream(sender.tab.id, item.url, {}, msg.title, 'blob', {

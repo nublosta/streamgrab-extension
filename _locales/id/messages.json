@@ -133,5 +133,6 @@
   "metaTracksTooltip": { "message": "Trek" },
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "Video blob: ini menggunakan MediaSource (MSE) dan tidak dapat dibaca langsung melalui fetch. Putar atau muat ulang video untuk menangkap aliran jaringan." },
-  "errBlobUnavailable": { "message": "Tidak dapat membaca video blob: ini dari tab (mungkin telah dicabut atau dilepas)." }
+  "errBlobUnavailable": { "message": "Tidak dapat membaca video blob: ini dari tab (mungkin telah dicabut atau dilepas)." },
+  "badgeTikTokVideo": { "message": "TikTok Video" }
 }

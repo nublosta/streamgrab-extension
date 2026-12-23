@@ -133,5 +133,6 @@
   "metaTracksTooltip": { "message": "ट्रैक" },
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "यह blob: वीडियो MediaSource (MSE) का उपयोग करता है और इसे fetch द्वारा सीधे नहीं पढ़ा जा सकता। नेटवर्क स्ट्रीम कैप्चर करने के लिए वीडियो चलाएं या रीलोड करें।" },
-  "errBlobUnavailable": { "message": "टैब से यह blob: वीडियो पढ़ा नहीं जा सका (शायद यह निरस्त या अनलोड हो गया हो)।" }
+  "errBlobUnavailable": { "message": "टैब से यह blob: वीडियो पढ़ा नहीं जा सका (शायद यह निरस्त या अनलोड हो गया हो)।" },
+  "badgeTikTokVideo": { "message": "TikTok Video" }
 }

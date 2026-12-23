@@ -9,6 +9,7 @@ import {
   formatBlobMeta,
   inferBlobExtension,
   isManifestKind,
+  isTikTokVideoUrl,
   QUALITY_OPTIONS,
   normalizeQuality,
   makeNativeJobKey,
@@ -111,6 +112,20 @@ const blobSorted = sortStreams([
   { id: 'b2', kind: 'blob', blobPreferred: true, detectedAt: 3 },
 ]).map((s) => s.id).join(',');
 ok(blobSorted === 'm1,b2,b1', 'sortStreams puts network streams first and preferred blob first');
+
+// 8. TikTok video route detection, dedupe, badge, and blob suppression
+const TT = 'https://www.tiktok.com/@creator/video/7123456789012345678';
+ok(isTikTokVideoUrl(TT, 'main_frame'), 'tiktok www video main_frame');
+ok(isTikTokVideoUrl('https://tiktok.com/@creator/video/123?is_from_webapp=1'), 'tiktok apex video w/ query');
+ok(!isTikTokVideoUrl(TT, 'xmlhttprequest') && !isTikTokVideoUrl(TT, 'sub_frame'), 'tiktok rejects non-main_frame');
+ok(!isTikTokVideoUrl('https://www.tiktok.com/@creator') && !isTikTokVideoUrl('https://www.tiktok.com/foryou'), 'tiktok rejects non-video routes');
+ok(!isTikTokVideoUrl('http://www.tiktok.com/@creator/video/123'), 'tiktok rejects http');
+ok(detectManifestKind(TT, 'text/html', 'main_frame') === 'tiktok-video', 'detectManifestKind tiktok-video');
+ok(isManifestKind('tiktok-video'), 'tiktok-video isManifestKind');
+ok(getStreamBadge('tiktok-video').label === 'TikTok Video', 'tiktok-video badge label');
+ok(buildDedupeKey(TT + '?a=1', 'tiktok-video') === buildDedupeKey('https://tiktok.com/@creator/video/7123456789012345678/?b=2', 'tiktok-video'), 'tiktok dedupe collapses query/host/slash');
+ok(sortStreams([{ id: 'b', kind: 'blob' }, { id: 'm', kind: 'mp4' }, { id: 't', kind: 'tiktok-video' }]).map((s) => s.id).join(',') === 't,m,b', 'tiktok sorts ahead of mp4/blob');
+ok(/if \(isTikTokVideo\(location\.href\)\) return;/.test(cs), 'content.js skips scanBlobs on TikTok video pages');
 
 const css = readText('../assets/index-FPc2ogcP.css');
 const tail = readText('../index.js').split('function sgQualitySelect')[1];

@@ -74,7 +74,7 @@ async function readMessage() {
   if (len <= 0 || len > 1024 * 1024) throw new Error(`Invalid message length: ${len}`);
   const body = await readExact(len);
   if (!body) throw new Error('Unexpected EOF on stdin');
-  return JSON.parse(new TextDecoder().decode(body));
+  return JSON.parse(new TextDecoder('utf-8').decode(body));
 }
 
 function writeMessage(obj) {
@@ -294,6 +294,9 @@ function buildChildEnv() {
     }
   }
   env.PATH = `${projectRoot};${existingPath}`;
+  // Force UTF-8 for Python-based child tools (e.g. non-frozen yt-dlp).
+  env.PYTHONUTF8 = '1';
+  env.PYTHONIOENCODING = 'utf-8';
   return env;
 }
 
@@ -357,7 +360,7 @@ async function runAria2cTrack({ bin, url, dir, outName, referer, userAgent, cook
 
   const readStdout = async () => {
     const reader = child.stdout.getReader();
-    const dec = new TextDecoder();
+    const dec = new TextDecoder('utf-8');
     let buf = '';
     while (true) {
       const { value, done } = await reader.read();
@@ -771,7 +774,9 @@ async function handleYtdlp(msg, env) {
   }
 
   // Metadata probe so yt-dlp tells us the final target path before downloading any segments.
+  // --encoding utf-8 is required because PyInstaller-frozen yt-dlp.exe ignores PYTHONIOENCODING.
   const probeArgs = [
+    '--encoding', 'utf-8',
     '--skip-download',
     '--no-warnings',
     '--print', 'after_move:filepath',
@@ -814,6 +819,7 @@ async function handleYtdlp(msg, env) {
   tempDir = await Deno.makeTempDir({ prefix: 'streamgrab-' });
   try {
     const args = [
+      '--encoding', 'utf-8',
       '-N', '8',
       '--newline',
       '--progress-template', 'download:STREAMGRAB_PROG|%(progress._percent_str)s|%(progress._eta_str)s|%(progress._speed_str)s',
@@ -871,7 +877,7 @@ async function handleYtdlp(msg, env) {
 
     const readStdout = async () => {
       const reader = child.stdout.getReader();
-      const dec = new TextDecoder();
+      const dec = new TextDecoder('utf-8');
       let buf = '';
       while (true) {
         const { value, done } = await reader.read();

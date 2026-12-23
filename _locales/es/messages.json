@@ -133,5 +133,6 @@
   "metaTracksTooltip": { "message": "Pistas" },
   "badgeBlobVideo": { "message": "Blob Video" },
   "errBlobMse": { "message": "Este video blob: usa MediaSource (MSE) y no se puede leer directamente mediante fetch. Reproduce o recarga el video para capturar su flujo de red." },
-  "errBlobUnavailable": { "message": "No se pudo leer este video blob: desde la pestaña (puede haber sido revocado o descargado)." }
+  "errBlobUnavailable": { "message": "No se pudo leer este video blob: desde la pestaña (puede haber sido revocado o descargado)." },
+  "badgeTikTokVideo": { "message": "TikTok Video" }
 }

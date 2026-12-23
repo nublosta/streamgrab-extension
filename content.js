@@ -24,6 +24,9 @@
     } catch { return false; }
   };
 
+  const TIKTOK_VIDEO_RE = /^https:\/\/(?:www\.)?tiktok\.com\/@[^/]+\/video\/\d+(?:\/|[?#]|$)/i;
+  const isTikTokVideo = (url) => TIKTOK_VIDEO_RE.test(String(url || ''));
+
   const seen = new Set();
   const seenBlobs = new Map(); // blobUrl -> last signature string
   const pendingObjectUrls = new Map(); // objUrl -> revoke timer id
@@ -166,6 +169,8 @@
   }
 
   function scanBlobs() {
+    // TikTok video pages use MSE-backed blob: URLs; suppress them in favor of the TIKTOK VIDEO card.
+    if (isTikTokVideo(location.href)) return;
     const videos = Array.from(document.querySelectorAll('video'));
     const candidates = [];
     for (const v of videos) {
@@ -228,6 +233,11 @@
       const clean = url.split('#')[0];
       if (isVimeoPlayer(clean)) {
         if (!seen.has(url)) { seen.add(url); items.push({ url, fromVideoElement: false }); }
+        return;
+      }
+      if (isTikTokVideo(clean)) {
+        const canonical = clean.split('?')[0].replace(/\/+$/, '');
+        if (!seen.has(canonical)) { seen.add(canonical); items.push({ url: canonical, fromVideoElement: false }); }
         return;
       }
       const ok = fromVideoElement

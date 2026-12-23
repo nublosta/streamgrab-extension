@@ -108,7 +108,7 @@ const chunk = new Uint8Array(128 * 1024);
 const ac = new AbortController();
 const srv = Deno.serve({ hostname: '127.0.0.1', port: 0, signal: ac.signal, onListen() {} }, (req) => {
   const path = new URL(req.url).pathname;
-  if (path === '/tiny.mp4') {
+  if (path === '/tiny.mp4' || decodeURIComponent(path) === '/Привіт_світ.mp4') {
     return new Response(tinyMp4, { headers: { 'content-type': 'video/mp4', 'content-length': String(tinyMp4.length) } });
   }
   if (path === '/forbidden.mp4') {
@@ -175,6 +175,10 @@ try {
   const rLongDup = await runHost({ url: longUrl, referer: '', quality: 'best' });
   const rAud = await runHost({ url: tinyUrl, referer: '', quality: 'audio' });
   const rAudDup = await runHost({ url: tinyUrl, referer: '', quality: 'audio' });
+
+  const cyrUrl = `http://127.0.0.1:${srv.addr.port}/${encodeURIComponent('Привіт_світ')}.mp4`;
+  const rCyr = await runHost({ url: cyrUrl, referer: '', quality: 'best' });
+  const rCyrDup = await runHost({ url: cyrUrl, referer: '', quality: 'best' });
 
   await Deno.writeFile(`${tmpProfile}\\Downloads\\My Lesson [1150964434].mp4`, new Uint8Array([1, 2]));
   await Deno.writeFile(`${tmpProfile}\\Downloads\\My Lesson [1150964434] [480p].mp4`, new Uint8Array([1, 2]));
@@ -270,6 +274,11 @@ try {
     rAud.frames.at(-1)?.filename === 'tiny [tiny] [audio].m4a' && rAud.frames.at(-1)?.alreadyExists === false;
   const okAudDup = rAudDup.code === 0 && !rAudDup.frames.some((f) => f.status === 'progress') &&
     rAudDup.frames.at(-1)?.alreadyExists === true && rAudDup.frames.at(-1)?.filename === 'tiny [tiny] [audio].m4a';
+  const cyrFn = rCyr.frames.at(-1)?.filename ?? '';
+  const okCyr = rCyr.code === 0 && rCyr.frames.at(-1)?.status === 'completed' &&
+    cyrFn.includes('Привіт_світ') && !cyrFn.includes('\uFFFD') &&
+    rCyrDup.code === 0 && rCyrDup.frames.at(-1)?.alreadyExists === true &&
+    rCyrDup.frames.at(-1)?.filename === cyrFn;
   const okV = rvBest.frames.at(-1)?.filename === 'My Lesson [1150964434].mp4' &&
     rv480.frames.at(-1)?.filename === 'My Lesson [1150964434] [480p].mp4' &&
     rvAud.frames.at(-1)?.filename === 'My Lesson [1150964434] [audio].m4a';
@@ -309,10 +318,10 @@ try {
   const okMetaV = rMetaV.code === 0 && rMetaV.frames.at(-1)?.status === 'completed' &&
     rMetaV.frames.at(-1)?.filename === 'threads_clip [video].mp4' && dlAfter.includes('threads_clip [video].mp4');
 
-  const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okV && okc &&
+  const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okCyr && okV && okc &&
     okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV;
   console.log(allOk ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL', {
-    ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okV, okc,
+    ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okCyr, okV, okc,
     okProbe, okAria, okAriaDup, okAriaCancel, ok403, okRevealReject, okMetaAv, okMetaAvDup, okMetaV,
   });
   if (!allOk) Deno.exit(1);

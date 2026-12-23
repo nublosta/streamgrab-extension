@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 export const MIN_PROGRESSIVE_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export const isManifestKind = (kind) =>
-  kind === 'vimeo-player' || kind === 'hls' || kind === 'dash' || kind === 'vimeo';
+  kind === 'vimeo-player' || kind === 'tiktok-video' || kind === 'hls' || kind === 'dash' || kind === 'vimeo';
 
 const HLS_TYPES = new Set([
   'application/vnd.apple.mpegurl',
@@ -46,9 +46,24 @@ export function isVimeoCdnJsonUrl(url) {
     /(?:^|\/)(?:master|playlist)\.json$/i.test(u.pathname);
 }
 
-/** Detect stream manifests (Vimeo player / HLS / DASH / Vimeo JSON). Must run BEFORE isFragmentedMediaUrl. */
+/**
+ * TikTok video page: https://(www.)tiktok.com/@<user>/video/<id>
+ * Only main-frame navigations count when a resourceType is given.
+ */
+export function isTikTokVideoUrl(url, resourceType) {
+  const u = parseUrl(url);
+  if (!u || u.protocol !== 'https:') return false;
+  const host = u.hostname.toLowerCase();
+  if (host !== 'tiktok.com' && host !== 'www.tiktok.com') return false;
+  if (!/^\/@[^/]+\/video\/\d+\/?$/.test(u.pathname)) return false;
+  if (resourceType && resourceType !== 'main_frame') return false;
+  return true;
+}
+
+/** Detect stream manifests (Vimeo player / TikTok video / HLS / DASH / Vimeo JSON). Must run BEFORE isFragmentedMediaUrl. */
 export function detectManifestKind(url, contentType, resourceType) {
   if (isVimeoPlayerUrl(url, resourceType)) return 'vimeo-player';
+  if (isTikTokVideoUrl(url, resourceType)) return 'tiktok-video';
   const u = parseUrl(url);
   if (!u) return null;
   const pathname = u.pathname.toLowerCase();
@@ -145,6 +160,7 @@ export function buildDedupeKey(url, kind) {
   const u = parseUrl(url);
   if (!u) return `${kind || ''}|${String(url).split('#')[0]}`;
   if (kind === 'vimeo-player') return `vimeo-player|player.vimeo.com${u.pathname.replace(/\/+$/, '')}`;
+  if (kind === 'tiktok-video') return `tiktok-video|tiktok.com${u.pathname.replace(/\/+$/, '')}`;
   let host = u.hostname.toLowerCase();
   host = host.replace(/^vod-adaptive-[a-z0-9-]+\.vimeocdn\.com$/, 'vod-adaptive.vimeocdn.com');
   const path = u.pathname
@@ -174,6 +190,7 @@ export function stripLeadingNotificationCount(title) {
 export function getStreamBadge(kind) {
   switch (kind) {
     case 'vimeo-player': return { label: t('badgeVimeoPlayer', undefined, 'Vimeo Player'), className: 'bg-emerald-500/15 text-emerald-300' };
+    case 'tiktok-video': return { label: t('badgeTikTokVideo', undefined, 'TikTok Video'), className: 'bg-emerald-500/15 text-emerald-300' };
     case 'hls': return { label: t('badgeHlsStream', undefined, 'HLS Stream'), className: 'bg-sky-500/15 text-sky-300' };
     case 'dash': return { label: t('badgeDashManifest', undefined, 'DASH Manifest'), className: 'bg-amber-500/15 text-amber-300' };
     case 'vimeo': return { label: t('badgeVimeoMaster', undefined, 'Vimeo Master'), className: 'bg-emerald-500/15 text-emerald-300' };
@@ -185,7 +202,7 @@ export function getStreamBadge(kind) {
   }
 }
 
-const KIND_RANK = { 'vimeo-player': 0, hls: 1, dash: 2, vimeo: 3, meta: 4, mp4: 5, webm: 6, blob: 7 };
+const KIND_RANK = { 'vimeo-player': 0, 'tiktok-video': 0, hls: 1, dash: 2, vimeo: 3, meta: 4, mp4: 5, webm: 6, blob: 7 };
 const isMasterLike = (url) => {
   try { return /(master|playlist|index)/i.test(new URL(url).pathname); } catch { return false; }
 };
