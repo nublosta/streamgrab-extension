@@ -34,6 +34,16 @@ let r = evaluateProgressiveMedia({ url: 'https://cdn.com/a.mp4', contentType: 'v
 ok(r.accept && r.kind === 'mp4' && r.fileSize === 20 * MB, '200 >=2MB mp4');
 r = evaluateProgressiveMedia({ url: 'https://cdn.com/a.mp4', contentType: 'video/mp4', contentRange: `bytes 0-999/${20 * MB}`, statusCode: 206, resourceType: 'media' });
 ok(r.accept && r.kind === 'mp4', '206 byte-0 media');
+r = evaluateProgressiveMedia({ url: 'https://proxy.example/api/video?id=abc', contentType: 'video/mp4', contentRange: `bytes 0-1048575/${20 * MB}`, statusCode: 206, resourceType: 'media' });
+ok(r.accept && r.kind === 'mp4' && r.fileSize === 20 * MB, 'proxy 206 byte-0 media without .mp4 ext');
+r = evaluateProgressiveMedia({ url: 'https://proxy.example/stream?id=xyz', contentType: 'video/webm', contentRange: `bytes 0-512/${5 * MB}`, statusCode: 206, resourceType: 'media' });
+ok(r.accept && r.kind === 'webm' && r.fileSize === 5 * MB, 'proxy 206 byte-0 webm without .webm ext');
+r = evaluateProgressiveMedia({ url: 'https://proxy.example/api/video?id=zero', contentType: 'video/mp4', contentLength: '0', statusCode: 200, resourceType: 'media' });
+ok(r.accept && r.kind === 'mp4' && r.fileSize === null, 'proxy content-length 0 video/mp4 accepted');
+r = evaluateProgressiveMedia({ url: 'https://proxy.example/api/video?id=zero2', contentType: 'video/webm', contentLength: '0', statusCode: 200, resourceType: 'media' });
+ok(r.accept && r.kind === 'webm' && r.fileSize === null, 'proxy content-length 0 video/webm accepted');
+ok(!isFragmentedMediaUrl('https://proxy.example/api/video/stream?id=123&token=abc'), 'proxy url not flagged fragmented');
+ok(!isFragmentedMediaUrl('https://proxy.example/videoplayback?mime=video/mp4&arrange=1'), 'proxy arrange param not flagged fragmented');
 
 // 3. Manifests & Vimeo player detection
 const mk = (u, ct, rt) => detectManifestKind(u, ct, rt);

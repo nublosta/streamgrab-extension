@@ -117,11 +117,15 @@ export function evaluateProgressiveMedia({ url, contentType, contentRange, conte
     if (!m || m[3] === '*') return { accept: false, reason: 'content-range-unknown' };
     const start = Number(m[1]);
     const total = Number(m[3]);
-    if (resourceType === 'media' && extKind !== null && start === 0 && total >= MIN_PROGRESSIVE_BYTES) {
+    // Allow ctKind as well as extKind so proxy URLs without .mp4/.webm in the path are accepted.
+    if (resourceType === 'media' && (extKind !== null || ctKind !== null) && start === 0 && total >= MIN_PROGRESSIVE_BYTES) {
       return { accept: true, kind, fileSize: total };
     }
     return { accept: false, reason: 'content-range-fragment' };
   }
+
+  // Some video proxies send Content-Length: 0 without Content-Range; treat it as unknown size.
+  if (len === 0 && !contentRange && ctKind !== null) len = null;
 
   if (len !== null && len < MIN_PROGRESSIVE_BYTES) return { accept: false, reason: 'under-min-size' };
   return { accept: true, kind, fileSize: len };
