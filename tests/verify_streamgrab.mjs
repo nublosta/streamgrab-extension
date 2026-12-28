@@ -190,5 +190,19 @@ ok(css.includes('.sg-err-wrap{overflow-wrap:anywhere;word-break:break-word;max-w
 ok(tail.includes('!busy&&sgEl(`button`'), 'Copy yt-dlp cmd hidden when busy');
 ok(!tail.includes('sgEl(`select`') && tail.includes('sgQualitySelect'), 'uses custom dropdown instead of native select');
 
+// 11. Light / Auto / Dark theme support checks
+const idxHtml = readText('../index.html');
+const trHtml = readText('../transfer.html');
+const idxJs = readText('../index.js');
+const trJs = readText('../transfer.js');
+ok(!idxHtml.includes('class="dark"') && !trHtml.includes('class="dark"'), 'html files do not hardcode dark class');
+ok(idxJs.includes('initThemeSync') && idxJs.includes('sg-theme-seg') && idxJs.includes('sg-theme-btn'), 'popup wires initThemeSync and 3-way theme selector');
+ok(trJs.includes('initThemeSync'), 'transfer window wires initThemeSync');
+for (const tok of ['--bg:', '--surface:', '--text:', '--muted:', '--border:', '--accent:']) {
+  ok(css.includes(tok), `css defines semantic token ${tok}`);
+}
+ok(css.includes(':root[data-theme="light"]') && css.includes('@media (prefers-color-scheme:light)'), 'css supports explicit light and auto prefers-color-scheme');
+ok(css.includes('.sg-theme-seg{') && css.includes('.sg-theme-btn[aria-pressed="true"]') && css.includes('.sg-theme-btn:focus-visible'), 'css styles segmented theme control and focus-visible');
+
 console.log(fails ? `${fails} FAILURES` : 'ALL PASSED');
 Deno.exit(fails ? 1 : 0);

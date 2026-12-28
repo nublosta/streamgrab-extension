@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "Consíguelo en GitHub"
+  },
+  "themeLabel": {
+    "message": "Tema"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeAuto": {
+    "message": "Auto"
+  },
+  "themeDark": {
+    "message": "Oscuro"
+  },
+  "bridgeHeading": {
+    "message": "Puente YT-Sniper"
+  },
+  "bridgeConnected": {
+    "message": "Conectado"
+  },
+  "bridgeDisconnected": {
+    "message": "Desconectado"
+  },
+  "bridgeChecking": {
+    "message": "Comprobando…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Comprobar de nuevo"
+  },
+  "bridgeLastChecked": {
+    "message": "Comprobado $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "Se agotó el tiempo de espera del host nativo al comprobar el puente."
   }
 }

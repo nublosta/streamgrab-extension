@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "Pobierz na GitHub"
+  },
+  "themeLabel": {
+    "message": "Motyw"
+  },
+  "themeLight": {
+    "message": "Jasny"
+  },
+  "themeAuto": {
+    "message": "Auto"
+  },
+  "themeDark": {
+    "message": "Ciemny"
+  },
+  "bridgeHeading": {
+    "message": "Mostek YT-Sniper"
+  },
+  "bridgeConnected": {
+    "message": "Połączono"
+  },
+  "bridgeDisconnected": {
+    "message": "Rozłączono"
+  },
+  "bridgeChecking": {
+    "message": "Sprawdzanie…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Sprawdź ponownie"
+  },
+  "bridgeLastChecked": {
+    "message": "Sprawdzono $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "Upłynął limit czasu hosta natywnego podczas sprawdzania mostka."
   }
 }

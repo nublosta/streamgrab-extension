@@ -1,4 +1,5 @@
 import { applyHtmlI18n, t } from './i18n.js';
+import { initThemeSync } from './theme.js';
 import { formatBytes as fmtBytes } from './chunks/m3u8-De5WsbHI.js';
 import {
   formatBytesPerSec,
@@ -7,6 +8,7 @@ import {
 } from './mp4-downloader.js';
 
 applyHtmlI18n();
+initThemeSync();
 
 const params = new URLSearchParams(location.search);
 const jobKey = params.get('job') || '';

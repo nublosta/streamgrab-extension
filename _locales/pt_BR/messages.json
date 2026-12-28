@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "Obtenha no GitHub"
+  },
+  "themeLabel": {
+    "message": "Tema"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeAuto": {
+    "message": "Auto"
+  },
+  "themeDark": {
+    "message": "Escuro"
+  },
+  "bridgeHeading": {
+    "message": "Ponte YT-Sniper"
+  },
+  "bridgeConnected": {
+    "message": "Conectado"
+  },
+  "bridgeDisconnected": {
+    "message": "Desconectado"
+  },
+  "bridgeChecking": {
+    "message": "Verificando…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Verificar novamente"
+  },
+  "bridgeLastChecked": {
+    "message": "Verificado $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "O host nativo expirou ao verificar a ponte."
   }
 }

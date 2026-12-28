@@ -50,11 +50,14 @@
 
   function reportYtCount() {
     if (window !== window.top || !YT_PAGE_HOST_RE.test(location.hostname)) return;
+    if (!chrome?.runtime?.id || typeof chrome.runtime.sendMessage !== 'function') return;
     const count = countYouTubeDurationBadges();
     const sig = `${location.href}|${count}`;
     if (sig === lastYtSig) return;
     lastYtSig = sig;
-    chrome.runtime.sendMessage({ type: 'yt-badge-sync', url: location.href, count }).catch(() => {});
+    try {
+      chrome.runtime.sendMessage({ type: 'yt-badge-sync', url: location.href, count }).catch(() => {});
+    } catch (_) { /* ignore invalidated extension context */ }
   }
 
   function scheduleYtCountReport() {

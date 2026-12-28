@@ -1244,14 +1244,16 @@ async function readAndValidateBridge() {
 }
 
 async function handleBridgeCheck() {
+  const checkedAt = Date.now();
   const res = await readAndValidateBridge();
   if (!res.ok) {
-    writeMessage({ status: 'error', ...res });
+    writeMessage({ status: 'error', checked_at: checkedAt, ...res });
     return;
   }
   writeMessage({
     ok: true,
     status: 'bridge',
+    checked_at: checkedAt,
     manifest_path: res.manifest_path,
     exe_path: res.exePath,
     version: res.version,

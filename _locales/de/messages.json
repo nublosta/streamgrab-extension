@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "Auf GitHub herunterladen"
+  },
+  "themeLabel": {
+    "message": "Design"
+  },
+  "themeLight": {
+    "message": "Hell"
+  },
+  "themeAuto": {
+    "message": "Auto"
+  },
+  "themeDark": {
+    "message": "Dunkel"
+  },
+  "bridgeHeading": {
+    "message": "YT-Sniper-Bridge"
+  },
+  "bridgeConnected": {
+    "message": "Verbunden"
+  },
+  "bridgeDisconnected": {
+    "message": "Getrennt"
+  },
+  "bridgeChecking": {
+    "message": "Wird geprüft…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Erneut prüfen"
+  },
+  "bridgeLastChecked": {
+    "message": "Geprüft $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "Zeitüberschreitung des nativen Hosts beim Prüfen der Bridge."
   }
 }

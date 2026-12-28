@@ -1,16 +1,54 @@
-# StreamGrab
+<div align="center">
+  <img src="icon128.png" alt="StreamGrab" width="96">
+  <h1>StreamGrab</h1>
+  <p>A lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS, MPEG-DASH, Vimeo, Meta/Threads, and direct MP4/WebM streams.</p>
 
-![Version](https://img.shields.io/badge/version-v2.3.0-blue)
-![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)
-![Manifest](https://img.shields.io/badge/manifest-V3-4285F4)
-![Runtime](https://img.shields.io/badge/native%20host-Deno-000000)
+  <p>
+    <strong>English</strong> |
+    <a href="translate/ReadMe_uk.md">Українська</a> |
+    <a href="translate/ReadMe_es.md">Español</a> |
+    <a href="translate/ReadMe_pt-BR.md">Português (BR)</a> |
+    <a href="translate/ReadMe_hi.md">हिन्दी</a> |
+    <a href="translate/ReadMe_id.md">Bahasa Indonesia</a> |
+    <a href="translate/ReadMe_tr.md">Türkçe</a> |
+    <a href="translate/ReadMe_pl.md">Polski</a> |
+    <a href="translate/ReadMe_de.md">Deutsch</a>
+  </p>
 
-A lightweight, local-first Manifest V3 browser extension and Windows Native Messaging host for capturing HLS (`.m3u8`), MPEG-DASH (`.mpd`), embedded Vimeo (`player.vimeo.com/video/<id>`), and direct MP4/WebM streams.
+  <p>
+    <img src="https://img.shields.io/badge/version-v2.4.0-blue" alt="Version">
+    <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="Platform">
+    <img src="https://img.shields.io/badge/manifest-V3-4285F4" alt="Manifest">
+    <img src="https://img.shields.io/badge/native%20host-Deno-000000" alt="Runtime">
+  </p>
+</div>
 
 <p align="center">
-  <img src="docs/screenshots/Choice.png" alt="StreamGrab stream and quality selector" width="48%">
-  <img src="docs/screenshots/Speed.png" alt="StreamGrab download progress and speed" width="48%">
+  <img src="docs/screenshots/en/choice.png" alt="StreamGrab supported formats and quality presets" width="32%">
+  <img src="docs/screenshots/en/settings.png" alt="StreamGrab Settings panel (Dark theme)" width="32%">
+  <img src="docs/screenshots/en/speed.png" alt="StreamGrab download progress and speeds" width="32%">
 </p>
+
+<details>
+<summary>Flow</summary>
+
+<p align="center">
+  <em>Quick walkthrough: detected streams &amp; quality presets → live download progress &amp; speeds → Settings (Dark theme) → Settings (Light theme).</em>
+</p>
+<p align="center">
+  <img src="docs/screenshots/demo-flow.gif" alt="StreamGrab demo flow: formats, progress, dark and light settings" width="380">
+</p>
+
+</details>
+
+<details>
+<summary>Light theme preview</summary>
+
+<p align="center">
+  <img src="docs/screenshots/en/settings-light.png" alt="StreamGrab Settings panel (Light theme)" width="320">
+</p>
+
+</details>
 
 ## Overview & Features
 

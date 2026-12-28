@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "GitHub पर प्राप्त करें"
+  },
+  "themeLabel": {
+    "message": "थीम"
+  },
+  "themeLight": {
+    "message": "लाइट"
+  },
+  "themeAuto": {
+    "message": "ऑटो"
+  },
+  "themeDark": {
+    "message": "डार्क"
+  },
+  "bridgeHeading": {
+    "message": "YT-Sniper ब्रिज"
+  },
+  "bridgeConnected": {
+    "message": "कनेक्टेड"
+  },
+  "bridgeDisconnected": {
+    "message": "डिस्कनेक्टेड"
+  },
+  "bridgeChecking": {
+    "message": "जाँच हो रही है…"
+  },
+  "bridgeCheckAgain": {
+    "message": "फिर से जाँचें"
+  },
+  "bridgeLastChecked": {
+    "message": "जाँचा गया $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "ब्रिज जाँचते समय नेटिव होस्ट का समय समाप्त हो गया।"
   }
 }

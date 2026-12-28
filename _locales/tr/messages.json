@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "GitHub'dan edinin"
+  },
+  "themeLabel": {
+    "message": "Tema"
+  },
+  "themeLight": {
+    "message": "Açık"
+  },
+  "themeAuto": {
+    "message": "Otomatik"
+  },
+  "themeDark": {
+    "message": "Koyu"
+  },
+  "bridgeHeading": {
+    "message": "YT-Sniper Köprüsü"
+  },
+  "bridgeConnected": {
+    "message": "Bağlı"
+  },
+  "bridgeDisconnected": {
+    "message": "Bağlı değil"
+  },
+  "bridgeChecking": {
+    "message": "Kontrol ediliyor…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Tekrar kontrol et"
+  },
+  "bridgeLastChecked": {
+    "message": "Kontrol: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "Köprü kontrol edilirken yerel ana bilgisayar zaman aşımına uğradı."
   }
 }

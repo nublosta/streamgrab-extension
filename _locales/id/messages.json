@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "Dapatkan di GitHub"
+  },
+  "themeLabel": {
+    "message": "Tema"
+  },
+  "themeLight": {
+    "message": "Terang"
+  },
+  "themeAuto": {
+    "message": "Otomatis"
+  },
+  "themeDark": {
+    "message": "Gelap"
+  },
+  "bridgeHeading": {
+    "message": "Jembatan YT-Sniper"
+  },
+  "bridgeConnected": {
+    "message": "Terhubung"
+  },
+  "bridgeDisconnected": {
+    "message": "Terputus"
+  },
+  "bridgeChecking": {
+    "message": "Memeriksa…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Periksa lagi"
+  },
+  "bridgeLastChecked": {
+    "message": "Diperiksa $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "Host native kehabisan waktu saat memeriksa jembatan."
   }
 }

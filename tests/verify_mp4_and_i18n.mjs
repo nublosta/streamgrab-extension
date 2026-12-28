@@ -7,6 +7,13 @@ import {
   runBrowserMultiThreadDownload,
   sanitizeMp4Filename,
 } from '../mp4-downloader.js';
+import {
+  THEME_MODES,
+  normalizeThemeMode,
+  resolveStoredThemeMode,
+  resolveEffectiveTheme,
+  applyThemeToDocument,
+} from '../theme.js';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok  :', m); };
@@ -25,6 +32,21 @@ ok(!ruExists, '_locales/ru must not exist');
 const enMsgs = readJson('../_locales/en/messages.json');
 const enKeys = Object.keys(enMsgs).sort();
 ok(enKeys.length >= 40, 'en locale has expected keys');
+for (const tk of [
+  'themeLabel',
+  'themeLight',
+  'themeAuto',
+  'themeDark',
+  'bridgeHeading',
+  'bridgeConnected',
+  'bridgeDisconnected',
+  'bridgeChecking',
+  'bridgeCheckAgain',
+  'bridgeLastChecked',
+  'errNativeTimeout',
+]) {
+  ok(enKeys.includes(tk), `en locale has ${tk}`);
+}
 
 const extractPlaceholders = (msg) => [...new Set([...String(msg).matchAll(/\$([A-Z0-9_]+)\$/g)].map((m) => m[1].toLowerCase()))].sort();
 
@@ -184,6 +206,35 @@ try {
   ok(caught429?.code === 'FALLBACK_STANDARD' && caught429?.status === 429 && fh429.aborted, '429 triggers FALLBACK_STANDARD & aborts writable');
 } finally {
   ac.abort();
+}
+
+// 4. Theme mode normalization, legacy fallback, resolution, and DOM application
+ok(THEME_MODES.join(',') === 'light,auto,dark', 'THEME_MODES order light,auto,dark');
+ok(normalizeThemeMode('light') === 'light' && normalizeThemeMode('DARK') === 'dark' && normalizeThemeMode('invalid') === 'auto' && normalizeThemeMode(undefined) === 'auto', 'normalizeThemeMode');
+ok(resolveStoredThemeMode({}) === 'auto', 'resolveStoredThemeMode defaults to auto');
+ok(resolveStoredThemeMode({ themeMode: 'light' }) === 'light', 'resolveStoredThemeMode prefers themeMode');
+ok(resolveStoredThemeMode({ theme: 'dark' }) === 'dark', 'resolveStoredThemeMode falls back to legacy theme');
+ok(resolveStoredThemeMode({ settings: { themeMode: 'light' } }) === 'light', 'resolveStoredThemeMode falls back to settings.themeMode');
+ok(resolveStoredThemeMode({ settings: { theme: 'dark' } }) === 'dark', 'resolveStoredThemeMode falls back to settings.theme');
+ok(resolveStoredThemeMode({ themeMode: 'dark', theme: 'light' }) === 'dark', 'resolveStoredThemeMode prioritizes themeMode over legacy theme');
+ok(resolveEffectiveTheme('light', true) === 'light' && resolveEffectiveTheme('light', false) === 'light', 'explicit light ignores OS');
+ok(resolveEffectiveTheme('dark', true) === 'dark' && resolveEffectiveTheme('dark', false) === 'dark', 'explicit dark ignores OS');
+ok(resolveEffectiveTheme('auto', true) === 'dark' && resolveEffectiveTheme('auto', false) === 'light', 'auto follows OS preference');
+{
+  const cls = new Set(['dark']);
+  const mockDoc = {
+    documentElement: {
+      dataset: {},
+      style: {},
+      classList: {
+        toggle(name, on) { if (on) cls.add(name); else cls.delete(name); },
+      },
+    },
+  };
+  applyThemeToDocument('light', mockDoc);
+  ok(mockDoc.documentElement.dataset.theme === 'light' && cls.has('light') && !cls.has('dark') && mockDoc.documentElement.style.colorScheme === 'light', 'applyThemeToDocument light');
+  applyThemeToDocument('dark', mockDoc);
+  ok(mockDoc.documentElement.dataset.theme === 'dark' && cls.has('dark') && !cls.has('light') && mockDoc.documentElement.style.colorScheme === 'dark', 'applyThemeToDocument dark');
 }
 
 console.log(fails ? `${fails} FAILURES` : 'MP4 & I18N OK');

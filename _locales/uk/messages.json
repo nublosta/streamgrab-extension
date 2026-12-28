@@ -421,5 +421,43 @@
   },
   "linkGetOnGitHub": {
     "message": "Завантажити на GitHub"
+  },
+  "themeLabel": {
+    "message": "Тема"
+  },
+  "themeLight": {
+    "message": "Світла"
+  },
+  "themeAuto": {
+    "message": "Авто"
+  },
+  "themeDark": {
+    "message": "Темна"
+  },
+  "bridgeHeading": {
+    "message": "Місток YT-Sniper"
+  },
+  "bridgeConnected": {
+    "message": "Підключено"
+  },
+  "bridgeDisconnected": {
+    "message": "Відключено"
+  },
+  "bridgeChecking": {
+    "message": "Перевірка…"
+  },
+  "bridgeCheckAgain": {
+    "message": "Перевірити знову"
+  },
+  "bridgeLastChecked": {
+    "message": "Перевірено $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNativeTimeout": {
+    "message": "Час очікування нативного хоста під час перевірки містка вичерпано."
   }
 }

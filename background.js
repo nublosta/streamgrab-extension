@@ -819,6 +819,32 @@ const setDepJob = (dep, state) => {
   return chrome.storage.session.set({ [depJobKey(dep)]: job });
 };
 
+const BRIDGE_STATUS_KEY = 'bridge-status';
+let inFlightBridgeCheck = null;
+
+async function persistBridgeStatus(status) {
+  await chrome.storage.session.set({ [BRIDGE_STATUS_KEY]: status }).catch(() => {});
+  chrome.runtime.sendMessage({ type: 'bridge-status-update', status }).catch(() => {});
+  return status;
+}
+
+async function runBridgeCheck() {
+  if (inFlightBridgeCheck) return inFlightBridgeCheck;
+  inFlightBridgeCheck = (async () => {
+    await persistBridgeStatus({ checking: true, ok: null, checkedAt: Date.now() });
+    const raw = await callNativeBridge({ action: 'bridge-check' });
+    const checkedAt = Number(raw?.checked_at) || Date.now();
+    const result = { ...raw, checking: false, checkedAt };
+    await persistBridgeStatus(result);
+    return result;
+  })();
+  try {
+    return await inFlightBridgeCheck;
+  } finally {
+    inFlightBridgeCheck = null;
+  }
+}
+
 async function callNativeBridge(payload, timeoutMs = 5000) {
   return new Promise((resolve) => {
     let port;
@@ -831,19 +857,37 @@ async function callNativeBridge(payload, timeoutMs = 5000) {
       resolve(res);
     };
     const timer = setTimeout(() => {
-      finish({ ok: false, code: 'LAUNCH_FAILED', message: 'Native host timed out.' });
+      finish({
+        ok: false,
+        code: 'TIMEOUT',
+        checked_at: Date.now(),
+        message: t('errNativeTimeout', undefined, 'Native host timed out while checking the bridge.'),
+      });
     }, timeoutMs);
     try {
       port = chrome.runtime.connectNative(NATIVE_HOST);
     } catch (e) {
-      finish({ ok: false, code: 'NATIVE_NOT_INSTALLED', notInstalled: true, message: String(e?.message || e) });
+      finish({
+        ok: false,
+        code: 'NATIVE_NOT_INSTALLED',
+        notInstalled: true,
+        checked_at: Date.now(),
+        message: String(e?.message || e),
+      });
       return;
     }
     port.onMessage.addListener((m) => {
+      const checkedAt = Number(m?.checked_at) || Date.now();
       if (m?.ok === true) {
-        finish({ ...m, ok: true });
+        finish({ ...m, ok: true, checked_at: checkedAt });
       } else {
-        finish({ ...m, ok: false, code: m?.code || 'LAUNCH_FAILED', message: m?.message || 'Bridge error' });
+        finish({
+          ...m,
+          ok: false,
+          checked_at: checkedAt,
+          code: m?.code || 'LAUNCH_FAILED',
+          message: m?.message || 'Bridge error',
+        });
       }
     });
     port.onDisconnect.addListener(() => {
@@ -851,15 +895,21 @@ async function callNativeBridge(payload, timeoutMs = 5000) {
       const notInstalled = /not found|forbidden|not installed/i.test(err);
       finish({
         ok: false,
-        code: notInstalled ? 'NATIVE_NOT_INSTALLED' : 'LAUNCH_FAILED',
+        code: notInstalled ? 'NATIVE_NOT_INSTALLED' : 'NATIVE_DISCONNECTED',
         notInstalled,
+        checked_at: Date.now(),
         message: err || t('errNativeDisconnected', undefined, 'Native host disconnected unexpectedly.'),
       });
     });
     try {
       port.postMessage(payload);
     } catch (e) {
-      finish({ ok: false, code: 'LAUNCH_FAILED', message: String(e?.message || e) });
+      finish({
+        ok: false,
+        code: 'NATIVE_DISCONNECTED',
+        checked_at: Date.now(),
+        message: String(e?.message || e),
+      });
     }
   });
 }
@@ -1040,9 +1090,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'probe-native':
         return sendResponse(await probeNativeCapabilities());
       case 'ytsniper-bridge-check':
-        return sendResponse(await callNativeBridge({ action: 'bridge-check' }));
-      case 'ytsniper-launch':
-        return sendResponse(await callNativeBridge({ action: 'bridge-launch', url: msg.url }));
+        return sendResponse(await runBridgeCheck());
+      case 'ytsniper-bridge-status': {
+        const stored = await chrome.storage.session.get(BRIDGE_STATUS_KEY);
+        return sendResponse(stored[BRIDGE_STATUS_KEY] ?? null);
+      }
+      case 'ytsniper-launch': {
+        const launchRes = await callNativeBridge({ action: 'bridge-launch', url: msg.url });
+        if (!launchRes?.ok && ['NATIVE_NOT_INSTALLED', 'NATIVE_DISCONNECTED', 'TIMEOUT', 'BRIDGE_MISSING', 'BRIDGE_INVALID', 'EXE_NOT_FOUND', 'STREAMGRAB_OUTDATED', 'YTSNIPER_OUTDATED', 'BRIDGE_INCOMPATIBLE'].includes(launchRes?.code)) {
+          await persistBridgeStatus({ ...launchRes, checking: false, checkedAt: Number(launchRes?.checked_at) || Date.now() });
+        }
+        return sendResponse(launchRes);
+      }
       case 'yt-badge-sync':
         await syncYouTubeBadge(msg.tabId ?? sender.tab?.id, msg.url ?? sender.tab?.url ?? '', msg.count ?? null);
         return sendResponse({ ok: true });

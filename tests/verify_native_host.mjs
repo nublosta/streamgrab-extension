@@ -307,6 +307,7 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
     min_streamgrab_version: '2.3.0',
     capabilities: { supports_fetch: true, supports_ipc: true },
   }));
+  const rBridgeRecovered = await runHost({ action: 'bridge-check' });
   const bridgeUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&title=%D0%9F%D1%80%D0%B8%D0%B2%D1%96%D1%82';
   const tLaunch0 = Date.now();
   const rBridgeLaunch = await runHost({ action: 'bridge-launch', url: bridgeUrl });
@@ -402,10 +403,17 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
 
   const okBridgeErrors =
     rBridgeMissing.frames.at(-1)?.code === 'BRIDGE_MISSING' &&
+    typeof rBridgeMissing.frames.at(-1)?.checked_at === 'number' &&
     rBridgeBadUrl.frames.at(-1)?.code === 'INVALID_URL' &&
     rBridgeInvalid.frames.at(-1)?.code === 'BRIDGE_INVALID' &&
     rBridgeOutdated.frames.at(-1)?.code === 'STREAMGRAB_OUTDATED' &&
     rBridgeExeMissing.frames.at(-1)?.code === 'EXE_NOT_FOUND';
+  const okBridgeRecovery =
+    rBridgeRecovered.code === 0 &&
+    rBridgeRecovered.frames.at(-1)?.ok === true &&
+    rBridgeRecovered.frames.at(-1)?.status === 'bridge' &&
+    typeof rBridgeRecovered.frames.at(-1)?.checked_at === 'number' &&
+    rBridgeRecovered.frames.at(-1)?.version === '2.8.0';
   const okBridgeLaunch =
     rBridgeLaunch.code === 0 &&
     rBridgeLaunch.frames.at(-1)?.ok === true &&
@@ -416,11 +424,11 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
 
   const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okCyr && okV && okc &&
     okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV &&
-    okDepsCheck && okDepsReject && okBridgeErrors && okBridgeLaunch;
+    okDepsCheck && okDepsReject && okBridgeErrors && okBridgeRecovery && okBridgeLaunch;
   console.log(allOk ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL', {
     ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okCyr, okV, okc,
     okProbe, okAria, okAriaDup, okAriaCancel, ok403, okRevealReject, okMetaAv, okMetaAvDup, okMetaV,
-    okDepsCheck, okDepsReject, okBridgeErrors, okBridgeLaunch, launchElapsedMs,
+    okDepsCheck, okDepsReject, okBridgeErrors, okBridgeRecovery, okBridgeLaunch, launchElapsedMs,
   });
   if (!allOk) Deno.exit(1);
 } finally {
