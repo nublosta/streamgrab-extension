@@ -296,7 +296,18 @@ function v(){
           caps&&sgEl(`span`,{className:`mono rounded px-1.5 py-0.5 text-[10px] ${caps.aria2cAvailable?`bg-emerald-500/15 text-emerald-300`:`sg-badge-dim`}`},caps.aria2cAvailable?sgT(`aria2cReady`,undefined,`aria2c ready`):sgT(`aria2cUnavailable`,undefined,`aria2c off`)),
           sgEl(sgQualitySelect,{value:mp4Mode,options:modeOpts,disabled:!1,onChange:onModeChange}))),
       sgEl(sgBridgePanel,{status:bridgeStatus,onRecheck:recheckBridge}),
-      sgEl(sgDepsPanel,{onDepsUpdated:()=>_({type:`probe-native`}).then(c=>c&&setCaps(c)).catch(()=>{})}),
+      sgEl(sgDepsPanel,{onDepsUpdated:next=>{
+        if(next&&typeof next===`object`){
+          setCaps({
+            nativeAvailable:!0,
+            aria2cAvailable:!!next.aria2c?.installed,
+            ytdlpAvailable:!!next[`yt-dlp`]?.installed,
+            ffmpegAvailable:typeof next.ffmpeg?.installed===`boolean`?next.ffmpeg.installed:null,
+          });
+        }else{
+          _({type:`probe-native`}).then(c=>c&&setCaps(c)).catch(()=>{});
+        }
+      }}),
       sgEl(`div`,{className:`sg-settings-bar flex items-center justify-between gap-2`},
         sgEl(`span`,{className:`mono text-[10px] text-zinc-400 whitespace-nowrap`},sgT(`logsPrivacyLabel`,undefined,`Privacy`)),
         sgEl(`div`,{className:`sg-theme-seg`,role:`group`,'aria-label':sgT(`logsPrivacyLabel`,undefined,`Privacy`)},
@@ -493,7 +504,7 @@ function sgDepsPanel({onDepsUpdated}){
       setLoading(!0);setHostErr(null);setUpdatesErr(null);
       _({type:`deps-check`}).then(r=>{
         if(!mountedRef.current)return;
-        if(r?.ok){setDeps(r.deps);setHostErr(null)}
+        if(r?.ok){setDeps(r.deps);setHostErr(null);onDepsUpdated?.(r.deps)}
         else setHostErr({notInstalled:!!r?.notInstalled,message:r?.error||sgT(`errNativeDisconnected`,undefined,`Native host disconnected unexpectedly.`)});
       }).catch(e=>{
         if(mountedRef.current)setHostErr({notInstalled:!1,message:String(e?.message||e)});
@@ -509,13 +520,15 @@ function sgDepsPanel({onDepsUpdated}){
         if(r?.ok){
           const map=r.updates||{};
           setUpdates(map);
-          const anyOutdated=Object.values(map).some(u=>u?.updateAvailable);
-          const anyErr=Object.values(map).some(u=>u?.error);
-          if(!anyOutdated&&!anyErr){
+          const vals=Object.values(map);
+          const anyOutdated=vals.some(u=>u?.updateAvailable);
+          const checkedOk=vals.filter(u=>u?.installedVersion&&!u?.error).length;
+          const allFailed=vals.some(u=>u?.error)&&checkedOk===0;
+          if(!anyOutdated&&!allFailed){
             setUpdatesFlash(!0);
             if(flashTimerRef.current)clearTimeout(flashTimerRef.current);
             flashTimerRef.current=setTimeout(()=>{flashTimerRef.current=null;mountedRef.current&&setUpdatesFlash(!1)},2500);
-          }else if(anyErr&&!anyOutdated){
+          }else if(allFailed&&!anyOutdated){
             setUpdatesErr(sgT(`depsUpdateCheckFailed`,undefined,`Could not check updates`));
           }
         }else{

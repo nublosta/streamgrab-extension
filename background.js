@@ -358,7 +358,7 @@ async function probeNativeCapabilities() {
     };
     const timer = setTimeout(() => {
       finish({ nativeAvailable: false, aria2cAvailable: false, ytdlpAvailable: false, ffmpegAvailable: null });
-    }, 2500);
+    }, 8000);
     try {
       port = chrome.runtime.connectNative(NATIVE_HOST);
     } catch {
@@ -1387,7 +1387,7 @@ async function checkNativeDeps() {
       try { port?.disconnect(); } catch {}
       resolve(res);
     };
-    const timer = setTimeout(() => finish({ ok: false, error: 'Timeout' }), 15000);
+    const timer = setTimeout(() => finish({ ok: false, error: 'Timeout' }), 20000);
     try {
       port = chrome.runtime.connectNative(NATIVE_HOST);
     } catch (e) {
@@ -1425,7 +1425,7 @@ async function checkNativeDepsUpdates() {
       try { port?.disconnect(); } catch {}
       resolve(res);
     };
-    const timer = setTimeout(() => finish({ ok: false, error: 'Timeout' }), 15000);
+    const timer = setTimeout(() => finish({ ok: false, error: 'Timeout' }), 20000);
     try {
       port = chrome.runtime.connectNative(NATIVE_HOST);
     } catch (e) {

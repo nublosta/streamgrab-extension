@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-v2.5.0-blue" alt="Wersja">
+    <img src="https://img.shields.io/badge/version-v2.5.1-blue" alt="Wersja">
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="Platforma">
     <img src="https://img.shields.io/badge/manifest-V3-4285F4" alt="Manifest">
     <img src="https://img.shields.io/badge/native%20host-Deno-000000" alt="Środowisko">

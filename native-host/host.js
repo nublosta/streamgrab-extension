@@ -1258,6 +1258,9 @@ async function fetchLatestGithubTag(repo, timeoutMs = 5000) {
     const cleaned = rawTag.replace(/^(?:release[-_ ]?|v)/i, '');
     return { tag: cleaned || null, error: null };
   } catch (err) {
+    if (err?.name === 'NotCapable') {
+      return { tag: null, error: 'net-denied' };
+    }
     return { tag: null, error: err?.name === 'AbortError' ? 'timeout' : 'offline' };
   } finally {
     clearTimeout(timer);
@@ -1336,10 +1339,19 @@ async function handleDepsCheckUpdates(env) {
       return;
     }
     const cmp = compareVersions(info.version, gh.tag);
+    if (cmp === null) {
+      // Nightly / non-semver local version (e.g. N-129398-g...): don't fail the update check.
+      updates[dep] = {
+        installedVersion: info.version,
+        latestVersion: null,
+        updateAvailable: false,
+      };
+      return;
+    }
     updates[dep] = {
       installedVersion: info.version,
       latestVersion: gh.tag,
-      updateAvailable: cmp !== null ? cmp < 0 : false,
+      updateAvailable: cmp < 0,
     };
   }));
 

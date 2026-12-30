@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-v2.5.0-blue" alt="संस्करण">
+    <img src="https://img.shields.io/badge/version-v2.5.1-blue" alt="संस्करण">
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="प्लेटफ़ॉर्म">
     <img src="https://img.shields.io/badge/manifest-V3-4285F4" alt="मैनिफ़ेस्ट">
     <img src="https://img.shields.io/badge/native%20host-Deno-000000" alt="रनटाइम">
