@@ -302,8 +302,12 @@
       add(el.getAttribute('data-src'), false);
     });
 
-    if (items.length) {
-      chrome.runtime.sendMessage({ type: 'content-found', items, title: document.title }).catch(() => {});
+    if (items.length && chrome?.runtime?.id && typeof chrome.runtime.sendMessage === 'function') {
+      try {
+        chrome.runtime.sendMessage({ type: 'content-found', items, title: document.title }).catch(() => {});
+      } catch {
+        // Ignore invalidated extension context after reload.
+      }
     }
     reportYtCount();
     scanBlobs();
@@ -323,6 +327,12 @@
     if (msg?.type === 'sg-yt-count') {
       if (window !== window.top) return;
       sendResponse({ ok: true, count: countYouTubeDurationBadges() });
+    }
+    if (msg?.type === 'sg-rescan') {
+      seen.clear();
+      seenBlobs.clear();
+      scan();
+      sendResponse({ ok: true });
     }
   });
 

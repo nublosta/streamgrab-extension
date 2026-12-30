@@ -44,6 +44,10 @@ for (const tk of [
   'bridgeCheckAgain',
   'bridgeLastChecked',
   'errNativeTimeout',
+  'logsHeading',
+  'logsCensorDomains',
+  'refreshBtn',
+  'refreshTooltip',
 ]) {
   ok(enKeys.includes(tk), `en locale has ${tk}`);
 }
@@ -105,12 +109,16 @@ ok(sanitizeMp4Filename('A:B/C*?"<>|  video.. ', 'mp4') === 'A_B_C_ video.mp4', '
 ok(sanitizeMp4Filename('(2) Title.mp4', 'mp4') === 'Title.mp4', 'sanitizeMp4Filename strips (2) prefix');
 ok(sanitizeMp4Filename('(12) Part (2)', 'mp4') === 'Part (2).mp4', 'sanitizeMp4Filename strips leading count only');
 ok(sanitizeMp4Filename('(Demo) Clip', 'mp4') === '(Demo) Clip.mp4', 'sanitizeMp4Filename keeps (Demo)');
+ok(sanitizeMp4Filename('d6a7089fc4aecd95ad03efd058da14b7.mp4 _ SiteName.mp4', 'mp4') === 'd6a7089fc4aecd95ad03efd058da14b7.mp4', 'sanitizeMp4Filename strips trailing site suffix');
+ok(sanitizeMp4Filename('clip.mp4.mp4', 'mp4') === 'clip.mp4', 'sanitizeMp4Filename collapses duplicate .mp4');
 ok(sanitizeMp4Filename('x'.repeat(200) + '.mp4', 'mp4').length <= 84, 'sanitizeMp4Filename caps stem length');
 
 ok(parseRangeProbe({ status: 206, headers: { 'Content-Range': 'bytes 0-0/1234567' } }).totalBytes === 1234567, 'probe 206');
 ok(!parseRangeProbe({ status: 200, headers: { 'Content-Length': '5000000' }, method: 'GET' }).supportsRanges, 'probe 200 GET -> no range');
 ok(parseRangeProbe({ status: 200, headers: { 'Accept-Ranges': 'bytes', 'Content-Length': '5000000' }, method: 'HEAD' }).supportsRanges, 'probe 200 HEAD w/ Accept-Ranges');
 ok(parseRangeProbe({ status: 429, headers: {} }).rateLimited === true, 'probe 429 rate-limited');
+ok(parseRangeProbe({ status: 206, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Range': 'bytes 0-0/10000' } }).reason === 'non-media-content', 'probe rejects text/html');
+ok(parseRangeProbe({ status: 200, method: 'HEAD', headers: { 'Content-Type': 'multipart/related', 'Accept-Ranges': 'bytes', 'Content-Length': '10000' } }).reason === 'non-media-content', 'probe rejects multipart/related');
 
 ok(normalizeMp4Mode('invalid') === 'auto' && normalizeMp4Mode('browser') === 'browser', 'normalizeMp4Mode');
 ok(decideMp4Strategy({ mode: 'auto', nativeAvailable: true, aria2cAvailable: true, rangeSupported: true }).tier === 'aria2c', 'Tier 1 aria2c chosen');

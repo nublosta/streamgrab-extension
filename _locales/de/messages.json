@@ -20,7 +20,7 @@
     "message": "leeren"
   },
   "settingsTooltip": {
-    "message": "Download-Einstellungen"
+    "message": "Einstellungen"
   },
   "mp4ModeLabel": {
     "message": "MP4-Modus"
@@ -41,7 +41,7 @@
     "message": "aria2c aus"
   },
   "emptyState": {
-    "message": "Noch keine Streams erkannt. Video abspielen und dieses Popup erneut öffnen."
+    "message": "Noch keine Videos oder Streams erkannt. Spiele ein Video ab und klicke auf Aktualisieren oder öffne dieses Fenster erneut."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -90,7 +90,7 @@
     "message": "🔒 DRM-geschützt - Download nicht möglich"
   },
   "btnDownload": {
-    "message": "Download"
+    "message": "Herunterladen"
   },
   "btnDownloadFormat": {
     "message": "$FORMAT$ laden",
@@ -316,13 +316,13 @@
     "message": "Video und Audio konnten mit ffmpeg nicht zusammengeführt werden."
   },
   "btnShowLog": {
-    "message": "Log anzeigen"
+    "message": "Ordner öffnen"
   },
   "btnCopyLog": {
-    "message": "Log kopieren"
+    "message": "Protokoll kopieren"
   },
   "btnCopiedLog": {
-    "message": "Log kopiert ✓"
+    "message": "Protokoll kopiert ✓"
   },
   "badgeMetaStream": {
     "message": "Meta Video"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Zeitüberschreitung des nativen Hosts beim Prüfen der Bridge."
+  },
+  "logsHeading": {
+    "message": "Protokolle"
+  },
+  "logsCensorDomains": {
+    "message": "Website-Domains in Protokollen ausblenden"
+  },
+  "refreshBtn": {
+    "message": "aktualisieren"
+  },
+  "refreshTooltip": {
+    "message": "Aktiven Tab erneut scannen"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg nicht verfügbar"
+  },
+  "statusDotActiveDownload": {
+    "message": "Download oder Zusammenführung läuft"
+  },
+  "statusDotActiveBridge": {
+    "message": "Verbindung zur YT-Sniper-Bridge aktiv"
+  },
+  "statusDotDetected": {
+    "message": "Streams auf der Seite erkannt"
+  },
+  "statusDotIdle": {
+    "message": "Bereit — keine Videos oder Streams erkannt"
+  },
+  "btnClearLogs": {
+    "message": "Protokolle leeren"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Bestätigen"
+  },
+  "btnLogsCleared": {
+    "message": "Geleert"
+  },
+  "clearEmpty": {
+    "message": "leer :("
+  },
+  "clearDone": {
+    "message": "geleert!"
+  },
+  "refreshDone": {
+    "message": "aktualisiert"
+  },
+  "logsPrivacyLabel": {
+    "message": "Datenschutz"
+  },
+  "censorModeOff": {
+    "message": "Aus"
+  },
+  "censorModeBasic": {
+    "message": "Basis"
+  },
+  "censorModeMax": {
+    "message": "Maximal"
+  },
+  "depsCheckUpdates": {
+    "message": "Nach Updates suchen"
+  },
+  "depsCheckingUpdates": {
+    "message": "Prüfe…"
+  },
+  "depsAllUpToDate": {
+    "message": "Aktuell ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Updates konnten nicht geprüft werden"
+  },
+  "depsUpdateAvailable": {
+    "message": "Update verfügbar"
   }
 }

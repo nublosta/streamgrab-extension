@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-v2.4.0-blue" alt="Sürüm">
+    <img src="https://img.shields.io/badge/version-v2.5.0-blue" alt="Sürüm">
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="Platform">
     <img src="https://img.shields.io/badge/manifest-V3-4285F4" alt="Manifest">
     <img src="https://img.shields.io/badge/native%20host-Deno-000000" alt="Çalışma zamanı">
@@ -47,7 +47,11 @@
 - **YT-Sniper Köprü Entegrasyonu**: Desteklenen YouTube yollarında (`/watch`, `/shorts`, `/playlist`, `/show`, `/@handle`, `/channel`), yerelleştirilmiş **"GitHub'dan edinin"** bağlantısı ([YT-Sniper](https://github.com/nublosta/YT-Sniper)) ile `com.streamgrab.host` (`bridge-check` / `bridge-launch`) destekli bir **"YT-Sniper ile İndir"** kartı gösterir. Koleksiyon öğe sayıları küçük resim süre rozetlerinden (`badge-shape.ytBadgeShapeThumbnailBadge`) okunur ve açılır pencere başlığına ile araç çubuğu simge rozetine yansıtılır (koleksiyonlarda `50+` sınırı, `/watch` ve `/shorts` için `1`).
 - **Meta / Threads MSE Akışları**: Bölünmüş `fbcdn.net` / `cdninstagram.com` medya isteklerini (`bytestart`/`byteend` veya `video/mp4`/`audio/mp4`) algılar, imzalı sorgu belirteçlerini aynen korur, video ve ses parçalarını gruplar ve bunları `%TEMP%` içinde `ffmpeg` ile birleştirir (`Video + Ses`, `Yalnızca video` veya `Yalnızca ses`).
 - **Temiz `BLOB VIDEO` Filtreleme**: Telegram Web gibi sitelerde sekme içi `blob:` indirmelerini desteklerken YouTube ve Meta/Threads rotalarındaki başıboş MSE `BLOB VIDEO` kopyalarını gizler.
-- **Okunabilir `aria2c` Hataları ve Günlükleri**: Gürültülü `aria2c` altbilgilerini/tablolarını kaldırarak yerelleştirilmiş hata nedenlerini (HTTP durumu, aralık hatası, zaman aşımı, DNS, disk dolu) gösterir; hata günlüklerini **Günlüğü göster** ve **Günlüğü kopyala** eylemleriyle `%LOCALAPPDATA%\StreamGrab\logs` konumuna kaydeder.
+- **Çerez Kimlik Doğrulamalı ve Anti-Bot MP4 İndirmeleri**: Gizli/özel pencere çerez depolarını (`chrome.cookies.getAllCookieStores`) çözümler ve `Referer`, `User-Agent`, `Accept-Encoding: identity` ile `Sec-Fetch-*` üstbilgilerini bütünlük doğrulamasıyla `aria2c` aracına iletir.
+- **Sürekli Günlük Kaydı ve Denetimler**: `%LOCALAPPDATA%\StreamGrab\logs\streamgrab.log` dosyasında günlük döndürme, okunabilir `aria2c` hata özetleri, **Klasörü aç** (`reveal-log`), **Günlüğü kopyala** ve 2 adımlı **Günlükleri temizle** düğmelerini sunar.
+- **3 Düzeyli Gizlilik / Maskeleme (`off` | `basic` | `max`)**: Ayrı **Gizlilik** satırı, gerçek indirmeleri veya diskteki dosya adlarını etkilemeden günlüklerde, panoda ve arayüzde alan adlarını, yolları/sorguları, tam URL'leri, dosya adlarını ve kullanıcı yollarını maskeler.
+- **İsteğe Bağlı Bağımlılık Güncelleme Kontrolü**: Açılışta hızlı yerel kontrol ve `aria2c`, `yt-dlp`, `ffmpeg` için manuel **Güncellemeleri denetle** düğmesi (`winget upgrade` / GitHub Releases yedeği).
+- **Yenile Düğmesi ve Canlı Durum Göstergesi**: Etkin sekmeyi yeniden yüklemeden tarar ve 5 durumlu göstergede özetler (kırmızı: `ffmpeg` eksik, yanıp sönen camgöbeği: YT-Sniper köprüsü, yanıp sönen yeşil: aktif indirme, sabit yeşil: medya bulundu, gri: boşta).
 - **3 Katmanlı Hibrit MP4/WebM İndirici**: Çok bağlantılı yerel `aria2c`'den çok iş parçacıklı tarayıcı `Range` akışına (`transfer.html`) ve standart `chrome.downloads` yedeğine otomatik olarak geçer.
 - **HLS Manifest İncelemesi**: DRM olmayan HLS çalma listelerini ayrıştırarak segment sayısını, süreyi, kapsayıcı türünü (`TS` / `fMP4`), varyant sayısını, `LIVE` durumunu ve DRM algılamasını gösterir.
 - **Tek Tıkla Yerel `yt-dlp` İndirmeleri**: Canlı ilerleme, hız, kalan süre (ETA), kopya kontrolü ve temiz iptal ile video ve sesi `%USERPROFILE%\Downloads` klasöründe birleştirmek için `yt-dlp` + `ffmpeg`'i yerel olarak çalıştırır.

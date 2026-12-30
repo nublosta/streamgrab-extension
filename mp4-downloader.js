@@ -14,14 +14,19 @@ export const normalizeMp4Mode = (mode) =>
 export function sanitizeMp4Filename(name, ext = 'mp4') {
   const cleanExt = String(ext || 'mp4').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4';
   const normalized = stripLeadingNotificationCount(name || 'video');
-  const raw = normalized
+  let raw = normalized
     .replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_')
     .replace(/\s+/g, ' ')
     .trim();
-  const suffix = `.${cleanExt}`;
-  const withoutExt = raw.toLowerCase().endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
+  const embeddedRe = /^(.+?\.(?:mp4|mkv|webm|m4a|mov|avi))\s+(?:_|-|\|)\s+[^.]+\.(?:mp4|mkv|webm|m4a|mov|avi)$/i;
+  const embeddedMatch = embeddedRe.exec(raw);
+  if (embeddedMatch) {
+    raw = embeddedMatch[1].trim();
+  }
+  const dupExtRe = /(\.(?:mp4|mkv|webm|m4a|mov|avi))+$/i;
+  const withoutExt = dupExtRe.test(raw) ? raw.replace(dupExtRe, '') : raw;
   const stem = withoutExt.replace(/[. ]+$/g, '').slice(0, 80).trim() || 'video';
-  return `${stem}${suffix}`;
+  return `${stem}.${cleanExt}`;
 }
 
 /**
@@ -74,10 +79,27 @@ function getHeaderCI(headers, key) {
  * Interpret a Range probe response (GET Range: bytes=0-0 or HEAD).
  * @param {{ status: number, headers: Headers | Record<string, string> | Array, method?: string }} res
  */
-export function parseRangeProbe({ status, headers, method = 'GET' }) {
+export function parseRangeProbe({ status, headers, method = 'GET', finalUrl = '' }) {
   const lenRaw = getHeaderCI(headers, 'content-length');
   const len = lenRaw != null && lenRaw !== '' ? Number(lenRaw) : null;
   const validLen = len != null && Number.isFinite(len) && len > 0 ? len : null;
+  const contentType = getHeaderCI(headers, 'content-type') || null;
+  const ctLower = String(contentType || '').toLowerCase();
+  const isNonMedia =
+    ctLower.includes('text/html') ||
+    ctLower.includes('application/xhtml') ||
+    ctLower.includes('multipart/related') ||
+    ctLower.includes('message/rfc822');
+  const meta = {
+    status,
+    finalUrl: finalUrl || null,
+    contentType,
+    contentLength: validLen,
+  };
+
+  if (isNonMedia) {
+    return { supportsRanges: false, totalBytes: null, reason: 'non-media-content', ...meta };
+  }
 
   if (status === 206) {
     const cr = getHeaderCI(headers, 'content-range');
@@ -85,30 +107,30 @@ export function parseRangeProbe({ status, headers, method = 'GET' }) {
     if (m) {
       const totalBytes = Number(m[1]);
       if (Number.isFinite(totalBytes) && totalBytes > 0) {
-        return { supportsRanges: true, totalBytes };
+        return { supportsRanges: true, totalBytes, ...meta };
       }
     }
-    return { supportsRanges: false, totalBytes: validLen, reason: 'invalid-content-range' };
+    return { supportsRanges: false, totalBytes: validLen, reason: 'invalid-content-range', ...meta };
   }
 
   if (status === 200) {
     const ar = String(getHeaderCI(headers, 'accept-ranges') || '').toLowerCase();
     if (method.toUpperCase() === 'HEAD' && ar.includes('bytes') && validLen != null) {
-      return { supportsRanges: true, totalBytes: validLen };
+      return { supportsRanges: true, totalBytes: validLen, ...meta };
     }
-    return { supportsRanges: false, totalBytes: validLen, reason: 'no-range-support' };
+    return { supportsRanges: false, totalBytes: validLen, reason: 'no-range-support', ...meta };
   }
 
   if (status === 429 || status === 403) {
     return {
       supportsRanges: false,
-      status,
       rateLimited: status === 429,
       reason: status === 429 ? 'rate-limited' : 'forbidden',
+      ...meta,
     };
   }
 
-  return { supportsRanges: false, status, reason: 'http-error' };
+  return { supportsRanges: false, reason: 'http-error', ...meta };
 }
 
 /**
@@ -144,26 +166,29 @@ export function decideMp4Strategy({
 /**
  * Probe byte-range support and exact Content-Length with minimal data transfer.
  */
-export async function probeRangeSupport(url, { fetchImpl = fetch, signal } = {}) {
-  let res = await fetchImpl(url, {
-    method: 'GET',
-    headers: { Range: 'bytes=0-0' },
+export async function probeRangeSupport(url, { fetchImpl = fetch, signal, referer = '' } = {}) {
+  const reqBase = {
     credentials: 'include',
     signal,
+    ...(referer ? { referrer: referer } : {}),
+  };
+  let res = await fetchImpl(url, {
+    ...reqBase,
+    method: 'GET',
+    headers: { Range: 'bytes=0-0' },
   });
   await res.body?.cancel?.().catch(() => {});
 
   if (res.status === 405 || res.status === 501) {
     res = await fetchImpl(url, {
+      ...reqBase,
       method: 'HEAD',
-      credentials: 'include',
-      signal,
     });
     await res.body?.cancel?.().catch(() => {});
-    return parseRangeProbe({ status: res.status, headers: res.headers, method: 'HEAD' });
+    return parseRangeProbe({ status: res.status, headers: res.headers, method: 'HEAD', finalUrl: res.url || url });
   }
 
-  return parseRangeProbe({ status: res.status, headers: res.headers, method: 'GET' });
+  return parseRangeProbe({ status: res.status, headers: res.headers, method: 'GET', finalUrl: res.url || url });
 }
 
 export function formatBytesPerSec(bps) {

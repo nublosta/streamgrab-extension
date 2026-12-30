@@ -3,19 +3,29 @@ import {
   buildBridgeLaunchArgs,
   buildDepCommandSpec,
   buildMetaFfmpegArgs,
+  buildRevealLogCommands,
+  buildSessionDivider,
+  cleanDuplicateMediaName,
   compareSemver,
   DEP_PACKAGES,
   detectFfmpegPackageIdFromText,
+  extractLogDateStamp,
   FFMPEG_WINGET_IDS,
+  formatLocalDateStamp,
+  formatLogEntry,
   isPathInside,
   isSafeBridgeTargetUrl,
   isUpToDateOutput,
   parseDepVersion,
+  redactText,
+  redactUrl,
+  shouldRotateDaily,
   stripLeadingNotificationCount as stripHostBadge,
   stripToolNoise,
   summarizeAria2cError,
   tailText,
   validateBridgeManifest,
+  validateDownloadedMedia,
 } from '../native-host/host-utils.js';
 import {
   cleanMetaUrl,
@@ -241,6 +251,72 @@ ok(validateBridgeManifest(validManifest, { streamgrabVersion: '2.1.0' }).code ==
 ok(validateBridgeManifest({ ...validManifest, bridge_version: '2.0.0' }, { streamgrabVersion: '2.3.0' }).code === 'BRIDGE_INCOMPATIBLE', 'future major -> BRIDGE_INCOMPATIBLE');
 ok(validateBridgeManifest({ ...validManifest, bridge_version: '0.9.0' }, { streamgrabVersion: '2.3.0' }).code === 'YTSNIPER_OUTDATED', 'old major -> YTSNIPER_OUTDATED');
 ok(JSON.stringify(buildBridgeLaunchArgs(['main.py'], 'https://youtu.be/abc')) === JSON.stringify(['main.py', '--fetch', 'https://youtu.be/abc']), 'buildBridgeLaunchArgs');
+
+// 7. Log redaction & structured session log formatting
+const dirtyUrl = 'https://cdn.example.com/v.mp4?id=42&oh=SECRET_OH&oe=SECRET_OE&token=MYTOK&pathsig=SIG123&itag=18';
+const cleanUrl = redactUrl(dirtyUrl);
+ok(cleanUrl.includes('id=42') && cleanUrl.includes('itag=18') && !cleanUrl.includes('SECRET_OH') && !cleanUrl.includes('SECRET_OE') && !cleanUrl.includes('MYTOK') && !cleanUrl.includes('SIG123') && cleanUrl.includes('[REDACTED]'), 'redactUrl redacts signed tokens and keeps non-sensitive params');
+const dirtyText = 'Cookie: sessionid=abc123; sid=xyz\nAuthorization: Bearer SECRET_BEARER\nGET ' + dirtyUrl;
+const cleanText = redactText(dirtyText);
+ok(!cleanText.includes('abc123') && !cleanText.includes('SECRET_BEARER') && !cleanText.includes('MYTOK') && cleanText.includes('Cookie: [REDACTED]') && cleanText.includes('Authorization: [REDACTED]'), 'redactText strips cookie, authorization, and URL tokens');
+const entryLine = formatLogEntry({
+  ts: '2026-12-30T18:00:00.000Z',
+  source: 'bg',
+  event: 'range-probe',
+  tier: 'Range',
+  httpStatus: 206,
+  contentType: 'video/mp4',
+  contentLength: 1048576,
+  bytes: 1048576,
+  url: dirtyUrl,
+  finalUrl: dirtyUrl,
+});
+ok(entryLine.includes('tier=Range') && entryLine.includes('http=206') && entryLine.includes('contentType=video/mp4') && entryLine.includes('contentLength=1048576') && entryLine.includes('bytes=1048576') && !entryLine.includes('SECRET_OH') && entryLine.endsWith('\n'), 'formatLogEntry writes redacted structured line');
+
+// 8. Daily rotation & iteration divider helpers
+const d1 = new Date(2026, 11, 29, 23, 59, 0);
+const d2 = new Date(2026, 11, 30, 0, 5, 12);
+ok(formatLocalDateStamp(d1) === '2026-12-29' && formatLocalDateStamp(d2) === '2026-12-30', 'formatLocalDateStamp formats local YYYY-MM-DD');
+ok(shouldRotateDaily('2026-12-29', '2026-12-30') === true && shouldRotateDaily('2026-12-30', '2026-12-30') === false && shouldRotateDaily(null, '2026-12-30') === false, 'shouldRotateDaily detects calendar day change');
+ok(extractLogDateStamp('2026-12-28T10:00:00.000Z [sw] session-start') === '2026-12-28' && extractLogDateStamp('no date') === null, 'extractLogDateStamp parses leading date');
+const div = buildSessionDivider(d2, 'sw');
+ok(div.startsWith('\n\n====') && div.includes('2026-12-30 00:05:12 [sw]') && div.endsWith('\n'), 'buildSessionDivider includes two blank lines and visual divider');
+
+// 9. reveal-log command construction & media integrity validation
+const revCmds = buildRevealLogCommands('C:\\Users\\Demo User\\logs\\streamgrab.log', 'C:\\Users\\Demo User\\logs');
+ok(
+  revCmds.length === 2 &&
+  revCmds[0].bin === 'explorer.exe' &&
+  revCmds[0].windowsVerbatimArguments === true &&
+  revCmds[0].args[0] === '/select,"C:\\Users\\Demo User\\logs\\streamgrab.log"' &&
+  revCmds[1].bin === 'cmd.exe' &&
+  revCmds[1].args.includes('start "" "C:\\Users\\Demo User\\logs"'),
+  'buildRevealLogCommands quotes path verbatim after /select, with cmd start fallback',
+);
+
+const ftypHead = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+const ebmlHead = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
+const htmlHead = new TextEncoder().encode('<!DOCTYPE html><html><body>Login</body></html>');
+const mimeHead = new TextEncoder().encode('MIME-Version: 1.0\r\nContent-Type: text/html');
+const mb = 1024 * 1024;
+ok(validateDownloadedMedia({ actualSize: 16 * 1024, expectedSize: 421 * mb, headBytes: ftypHead, kind: 'mp4' }).reason === 'truncated-download', 'rejects 16 KB ftyp stub for 421 MB MP4');
+ok(validateDownloadedMedia({ actualSize: 16 * 1024, expectedSize: null, headBytes: ftypHead, kind: 'mp4' }).reason === 'truncated-download', 'rejects <256 KB MP4 when expectedSize unknown');
+ok(validateDownloadedMedia({ actualSize: 500 * 1024, expectedSize: 500 * 1024, headBytes: htmlHead, kind: 'mp4' }).reason === 'non-media-content', 'rejects HTML <!DOCTYPE>');
+ok(validateDownloadedMedia({ actualSize: 500 * 1024, expectedSize: 500 * 1024, headBytes: mimeHead, kind: 'mp4' }).reason === 'non-media-content', 'rejects MIME-Version header');
+ok(validateDownloadedMedia({ actualSize: 400 * mb, expectedSize: 421 * mb, headBytes: ftypHead, kind: 'mp4' }).ok === true, 'accepts complete MP4 with valid ftyp');
+ok(validateDownloadedMedia({ actualSize: 300 * 1024, expectedSize: 300 * 1024, headBytes: ebmlHead, kind: 'webm' }).ok === true, 'accepts valid WebM EBML header');
+ok(validateDownloadedMedia({ actualSize: 0, expectedSize: 1000, headBytes: new Uint8Array(0), kind: 'mp4' }).reason === 'empty-file', 'rejects empty file');
+
+// 10. Domain censoring toggle & duplicate media filename cleanup
+const censoredUrl = redactUrl('https://secret-forum.example/video.mp4?token=ABC&id=7', { censorDomains: true });
+ok(censoredUrl === 'https://[DOMAIN]/video.mp4?token=[REDACTED]&id=7', 'redactUrl censors non-loopback domain when enabled');
+ok(redactUrl('http://127.0.0.1:8080/a.mp4?id=1', { censorDomains: true }) === 'http://127.0.0.1:8080/a.mp4?id=1', 'redactUrl keeps loopback host');
+const uncensoredUrl = redactUrl('https://secret-forum.example/video.mp4?token=ABC&id=7', { censorDomains: false });
+ok(uncensoredUrl === 'https://secret-forum.example/video.mp4?token=[REDACTED]&id=7', 'redactUrl keeps domain when disabled while still redacting token');
+ok(cleanDuplicateMediaName('d6a7089fc4aecd95ad03efd058da14b7.mp4 _ SiteName.mp4', 'mp4') === 'd6a7089fc4aecd95ad03efd058da14b7.mp4', 'cleanDuplicateMediaName strips trailing _ SiteName.mp4');
+ok(cleanDuplicateMediaName('clip.mp4 - My Forum.mp4', 'mp4') === 'clip.mp4', 'cleanDuplicateMediaName strips trailing - My Forum.mp4');
+ok(cleanDuplicateMediaName('clip.mp4 | Site.mp4', 'mp4') === 'clip.mp4', 'cleanDuplicateMediaName strips trailing | Site.mp4');
+ok(cleanDuplicateMediaName('clip.mp4.mp4', 'mp4') === 'clip.mp4', 'cleanDuplicateMediaName collapses .mp4.mp4');
 
 console.log(fails ? `${fails} FAILURES` : 'ALL META & ERRORS PASSED');
 Deno.exit(fails ? 1 : 0);

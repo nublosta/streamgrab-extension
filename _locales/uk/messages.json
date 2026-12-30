@@ -20,7 +20,7 @@
     "message": "очистити"
   },
   "settingsTooltip": {
-    "message": "Налаштування завантаження"
+    "message": "Налаштування"
   },
   "mp4ModeLabel": {
     "message": "Режим MP4"
@@ -41,7 +41,7 @@
     "message": "aria2c недоступний"
   },
   "emptyState": {
-    "message": "Потоків ще не виявлено. Запустіть відтворення відео та відкрийте вікно знову."
+    "message": "Відео або потоків ще не виявлено. Запустіть відтворення та натисніть «Оновити» або відкрийте вікно знову."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -256,7 +256,7 @@
     "message": "Натисніть нижче, щоб вибрати місце збереження та почати паралельне завантаження."
   },
   "transferChooseSaveBtn": {
-    "message": "Вибрати файл і почати"
+    "message": "Вибрати місце і почати"
   },
   "transferMissingJob": {
     "message": "Завдання не знайдено або термін дії минув."
@@ -316,13 +316,13 @@
     "message": "Не вдалося об'єднати відео й аудіо за допомогою ffmpeg."
   },
   "btnShowLog": {
-    "message": "Показати лог"
+    "message": "Відкрити папку"
   },
   "btnCopyLog": {
-    "message": "Копіювати лог"
+    "message": "Копіювати журнал"
   },
   "btnCopiedLog": {
-    "message": "Лог скопійовано ✓"
+    "message": "Журнал скопійовано ✓"
   },
   "badgeMetaStream": {
     "message": "Meta Video"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Час очікування нативного хоста під час перевірки містка вичерпано."
+  },
+  "logsHeading": {
+    "message": "Журнал"
+  },
+  "logsCensorDomains": {
+    "message": "Приховувати домени сайтів у журналі"
+  },
+  "refreshBtn": {
+    "message": "оновити"
+  },
+  "refreshTooltip": {
+    "message": "Повторно просканувати активну вкладку"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg недоступний"
+  },
+  "statusDotActiveDownload": {
+    "message": "Триває завантаження або об'єднання"
+  },
+  "statusDotActiveBridge": {
+    "message": "Зв'язок із мостом YT-Sniper"
+  },
+  "statusDotDetected": {
+    "message": "На сторінці знайдено потоки"
+  },
+  "statusDotIdle": {
+    "message": "Очікування — відео або потоків не знайдено"
+  },
+  "btnClearLogs": {
+    "message": "Очистити журнал"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Підтвердити"
+  },
+  "btnLogsCleared": {
+    "message": "Очищено"
+  },
+  "clearEmpty": {
+    "message": "пусто :("
+  },
+  "clearDone": {
+    "message": "очищено!"
+  },
+  "refreshDone": {
+    "message": "оновлено"
+  },
+  "logsPrivacyLabel": {
+    "message": "Приватність"
+  },
+  "censorModeOff": {
+    "message": "Вимкнено"
+  },
+  "censorModeBasic": {
+    "message": "Базовий"
+  },
+  "censorModeMax": {
+    "message": "Максимальний"
+  },
+  "depsCheckUpdates": {
+    "message": "Перевірити оновлення"
+  },
+  "depsCheckingUpdates": {
+    "message": "Перевірка…"
+  },
+  "depsAllUpToDate": {
+    "message": "Актуально ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Не вдалося перевірити"
+  },
+  "depsUpdateAvailable": {
+    "message": "Є оновлення"
   }
 }

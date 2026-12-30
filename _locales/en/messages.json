@@ -20,7 +20,7 @@
     "message": "clear"
   },
   "settingsTooltip": {
-    "message": "Download settings"
+    "message": "Settings"
   },
   "mp4ModeLabel": {
     "message": "MP4 mode"
@@ -41,7 +41,7 @@
     "message": "aria2c off"
   },
   "emptyState": {
-    "message": "No streams detected yet. Start playing the video, then reopen this popup."
+    "message": "No videos or streams detected yet. Play a video and click Refresh or reopen this popup."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -316,7 +316,7 @@
     "message": "Failed to merge video and audio with ffmpeg."
   },
   "btnShowLog": {
-    "message": "Show log"
+    "message": "Open folder"
   },
   "btnCopyLog": {
     "message": "Copy log"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Native host timed out while checking the bridge."
+  },
+  "logsHeading": {
+    "message": "Logs"
+  },
+  "logsCensorDomains": {
+    "message": "Hide site domains in logs"
+  },
+  "refreshBtn": {
+    "message": "refresh"
+  },
+  "refreshTooltip": {
+    "message": "Re-scan active tab"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg unavailable"
+  },
+  "statusDotActiveDownload": {
+    "message": "Download or merge in progress"
+  },
+  "statusDotActiveBridge": {
+    "message": "Communicating with YT-Sniper bridge"
+  },
+  "statusDotDetected": {
+    "message": "Streams detected on page"
+  },
+  "statusDotIdle": {
+    "message": "Idle — no videos or streams detected"
+  },
+  "btnClearLogs": {
+    "message": "Clear logs"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Confirm"
+  },
+  "btnLogsCleared": {
+    "message": "Cleared"
+  },
+  "clearEmpty": {
+    "message": "empty :("
+  },
+  "clearDone": {
+    "message": "cleared!"
+  },
+  "refreshDone": {
+    "message": "refreshed"
+  },
+  "logsPrivacyLabel": {
+    "message": "Privacy"
+  },
+  "censorModeOff": {
+    "message": "Off"
+  },
+  "censorModeBasic": {
+    "message": "Basic"
+  },
+  "censorModeMax": {
+    "message": "Max"
+  },
+  "depsCheckUpdates": {
+    "message": "Check updates"
+  },
+  "depsCheckingUpdates": {
+    "message": "Checking…"
+  },
+  "depsAllUpToDate": {
+    "message": "Up to date ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Could not check updates"
+  },
+  "depsUpdateAvailable": {
+    "message": "Update available"
   }
 }

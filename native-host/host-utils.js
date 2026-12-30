@@ -1,5 +1,305 @@
 // Pure helpers for the StreamGrab native messaging host (zero top-level side effects).
 
+export const SENSITIVE_QUERY_PARAM_RE = /^(?:oh|oe|sig|signature|pathsig|hmac|hash|token|access_token|auth|policy|key|key-pair-id|expires|exp|x-amz-signature|x-amz-security-token|x-amz-credential|x-goog-signature|x-goog-credential|cookie|sid|session|h|_nc_ohc|_nc_ht|_nc_gid|_nc_enc)$/i;
+
+export const CENSOR_MODES = ['off', 'basic', 'max'];
+
+/**
+ * Normalize a 3-level privacy redaction mode (`off` | `basic` | `max`),
+ * migrating the legacy boolean `censorLogDomains` when present.
+ */
+export function normalizeCensorMode(value, legacyBool) {
+  if (value === 'off' || value === 'basic' || value === 'max') return value;
+  if (typeof legacyBool === 'boolean') return legacyBool ? 'basic' : 'off';
+  return 'basic';
+}
+
+/**
+ * Redact a filename while preserving its media extension if present.
+ */
+export function redactFilename(name) {
+  const s = String(name ?? '').trim();
+  if (!s) return '[REDACTED_FILE]';
+  const m = s.match(/(\.[a-z0-9]{2,5})$/i);
+  return m ? `[REDACTED_FILE]${m[1].toLowerCase()}` : '[REDACTED_FILE]';
+}
+
+/**
+ * Redact sensitive query parameters (signatures, auth tokens, cookies) from a URL
+ * while preserving scheme, path, and non-sensitive query parameters.
+ * In `basic` mode (or legacy `censorDomains: true`), also replaces non-loopback
+ * hostnames with `[DOMAIN]`. In `max` mode, replaces the full URL with `[REDACTED_URL]`.
+ */
+export function redactUrl(rawUrl, opts = {}) {
+  const s = String(rawUrl ?? '');
+  if (!s) return '';
+  const mode = opts?.censorMode !== undefined
+    ? normalizeCensorMode(opts.censorMode, opts?.censorDomains)
+    : (opts?.censorDomains ? 'basic' : 'off');
+  if (mode === 'off') return s;
+  if (mode === 'max') return '[REDACTED_URL]';
+  if (!/^https?:\/\//i.test(s)) return redactText(s, { censorMode: mode });
+  // Basic mode: redact non-loopback domain, path, and query string so IDs/hashes never leak.
+  const hostMatch = s.match(/^(https?:\/\/)([^/?#:]+)(:\d+)?/i);
+  if (hostMatch) {
+    const [, scheme, host, port = ''] = hostMatch;
+    if (!/^(?:localhost|127\.0\.0\.1|\[::1\])$/i.test(host)) {
+      return `${scheme}[DOMAIN]${port}/[REDACTED]`;
+    }
+  }
+  const qIdx = s.indexOf('?');
+  const hashIdx = s.indexOf('#');
+  const pathEnd = qIdx >= 0 ? qIdx : (hashIdx >= 0 ? hashIdx : s.length);
+  const base = s.slice(0, pathEnd);
+  if (qIdx < 0) return base + (hashIdx >= 0 ? s.slice(hashIdx) : '');
+  const hashAfterQ = s.indexOf('#', qIdx);
+  const query = hashAfterQ >= 0 ? s.slice(qIdx + 1, hashAfterQ) : s.slice(qIdx + 1);
+  const hash = hashAfterQ >= 0 ? s.slice(hashAfterQ) : '';
+  if (!query) return `${base}?${hash}`;
+  const redacted = query.split('&').map((part) => {
+    if (!part) return part;
+    const eqIdx = part.indexOf('=');
+    const rawKey = eqIdx >= 0 ? part.slice(0, eqIdx) : part;
+    let decodedKey = rawKey;
+    try { decodedKey = decodeURIComponent(rawKey); } catch { /* keep raw */ }
+    if (SENSITIVE_QUERY_PARAM_RE.test(decodedKey)) {
+      return `${rawKey}=[REDACTED]`;
+    }
+    return part;
+  }).join('&');
+  return `${base}?${redacted}${hash}`;
+}
+
+/**
+ * Redact sensitive headers (Cookie, Set-Cookie, Authorization) and signed URL query
+ * parameters from free-form log text. Supports `off` | `basic` | `max` modes.
+ */
+export function redactText(text, opts = {}) {
+  if (!text) return '';
+  const mode = opts?.censorMode !== undefined
+    ? normalizeCensorMode(opts.censorMode, opts?.censorDomains)
+    : (opts?.censorDomains ? 'basic' : 'off');
+  let out = String(text)
+    .replace(/((?:--header=?\s*["']?)?\b(?:cookie|set-cookie|authorization)\s*:\s*)([^\r\n"']+)/gi, '$1[REDACTED]');
+  if (mode !== 'off') {
+    out = out.replace(/https?:\/\/[^\s"'<>]+/gi, (m) => redactUrl(m, { censorMode: mode }));
+  }
+  if (mode === 'max') {
+    out = out
+      .replace(/(\bfilename=)("[^"]*"|[^\s]+)/gi, (_m, prefix, rawVal) => {
+        const unquoted = rawVal.startsWith('"') && rawVal.endsWith('"') ? rawVal.slice(1, -1) : rawVal;
+        return `${prefix}${redactFilename(unquoted)}`;
+      })
+      .replace(/([A-Za-z]:\\Users\\)[^\\/\s"']+/gi, '$1[USER]')
+      .replace(/(\/(?:Users|home)\/)[^/\s"']+/g, '$1[USER]');
+  }
+  return out;
+}
+
+/**
+ * Format a single structured, redacted log line for streamgrab.log.
+ */
+export function formatLogEntry(entry = {}, opts = {}) {
+  const ts = entry.ts || new Date().toISOString();
+  const source = String(entry.source || 'host').replace(/[\s\r\n]+/g, '-');
+  const event = String(entry.event || 'event').replace(/[\s\r\n]+/g, '-');
+  const hasExplicitMode = opts?.censorMode !== undefined || entry?.censorMode !== undefined;
+  const censorMode = hasExplicitMode
+    ? normalizeCensorMode(opts?.censorMode ?? entry?.censorMode, opts?.censorDomains ?? entry?.censorDomains)
+    : ((opts?.censorDomains ?? entry?.censorDomains) ? 'basic' : 'off');
+  const redactOpts = { censorMode };
+  const fields = [];
+  const push = (k, v, kind = 'text') => {
+    if (v === undefined || v === null || v === '') return;
+    let val;
+    if (kind === 'url') val = redactUrl(v, redactOpts);
+    else if (kind === 'filename') val = censorMode === 'max' ? redactFilename(v) : redactText(String(v), redactOpts).replace(/[\r\n]+/g, ' ').trim();
+    else val = redactText(String(v), redactOpts).replace(/[\r\n]+/g, ' ').trim();
+    if (!val) return;
+    fields.push(`${k}=${val.includes(' ') ? JSON.stringify(val) : val}`);
+  };
+  push('tier', entry.tier);
+  push('status', entry.status);
+  push('http', entry.httpStatus);
+  push('reason', entry.reason);
+  push('contentType', entry.contentType);
+  push('contentLength', entry.contentLength);
+  push('bytes', entry.bytes);
+  push('hasCookies', entry.hasCookies);
+  push('cookieCount', entry.cookieCount);
+  push('hasReferer', entry.hasReferer);
+  push('url', entry.url, 'url');
+  push('finalUrl', entry.finalUrl, 'url');
+  push('filename', entry.filename, 'filename');
+  push('logFile', entry.logFile);
+  push('message', entry.message);
+  return `${ts} [${source}] ${event}${fields.length ? ' ' + fields.join(' ') : ''}\n`;
+}
+
+/**
+ * Strip trailing site-name suffixes after an embedded media extension (e.g.
+ * `clip.mp4 _ SiteName.mp4`) and collapse duplicate media extensions (`clip.mp4.mp4`).
+ */
+export function cleanDuplicateMediaName(rawName, fallbackExt = 'mp4') {
+  const ext = String(fallbackExt || 'mp4').replace(/^\.+/, '').toLowerCase() || 'mp4';
+  const safe = String(rawName || '').replace(/\s+/g, ' ').trim();
+  if (!safe) return `video.${ext}`;
+
+  const embeddedRe = /^(.+?\.(?:mp4|mkv|webm|m4a|mov|avi))\s+(?:_|-|\|)\s+[^.]+\.(?:mp4|mkv|webm|m4a|mov|avi)$/i;
+  let stem = safe;
+  const embeddedMatch = embeddedRe.exec(stem);
+  if (embeddedMatch) {
+    stem = embeddedMatch[1].trim();
+  }
+
+  // Collapse repeated trailing media extensions (e.g. .mp4.mp4, .webm.mp4).
+  const dupExtRe = /(\.(?:mp4|mkv|webm|m4a|mov|avi))+$/i;
+  if (dupExtRe.test(stem)) {
+    const baseWithoutExts = stem.replace(dupExtRe, '').trim().replace(/[. ]+$/, '');
+    const matchAll = stem.match(/\.(mp4|mkv|webm|m4a|mov|avi)/gi);
+    const keepExt = matchAll?.length ? matchAll[0].slice(1).toLowerCase() : ext;
+    return `${baseWithoutExts || 'video'}.${embeddedMatch ? keepExt : ext}`;
+  }
+  return `${stem.replace(/[. ]+$/, '') || 'video'}.${ext}`;
+}
+
+/** Format a Date as a local calendar date stamp (YYYY-MM-DD). */
+export function formatLocalDateStamp(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Format a Date as local YYYY-MM-DD HH:MM:SS. */
+export function formatLocalDateTime(date = new Date()) {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${formatLocalDateStamp(date)} ${hh}:${mm}:${ss}`;
+}
+
+/** Return true when a log file from lastDateStamp should roll over for currentDateStamp. */
+export function shouldRotateDaily(lastDateStamp, currentDateStamp) {
+  return !!(lastDateStamp && currentDateStamp && lastDateStamp !== currentDateStamp);
+}
+
+/** Extract the first YYYY-MM-DD date stamp from a log file header, or null. */
+export function extractLogDateStamp(text) {
+  if (!text) return null;
+  const m = /(?:^|[^\d])(\d{4}-\d{2}-\d{2})(?:[^\d]|$)/.exec(String(text).slice(0, 512));
+  return m ? m[1] : null;
+}
+
+/** Build a visual divider prefixed by two blank lines to separate runs/sessions. */
+export function buildSessionDivider(date = new Date(), label = 'session') {
+  const safeLabel = String(label || 'session').replace(/[\s\r\n]+/g, '-');
+  return `\n\n==================== ${formatLocalDateTime(date)} [${safeLabel}] ====================\n`;
+}
+
+/**
+ * Build Windows Explorer / cmd fallback command specs for reveal-log.
+ * Uses verbatim quoting for `/select,"<path>"` so paths with spaces never fail silently.
+ */
+export function buildRevealLogCommands(targetFile, logsDir) {
+  const safeDir = String(logsDir || '').replace(/"/g, '');
+  const cmds = [];
+  if (targetFile) {
+    const safeFile = String(targetFile).replace(/"/g, '');
+    cmds.push({
+      bin: 'explorer.exe',
+      args: [`/select,"${safeFile}"`],
+      windowsVerbatimArguments: true,
+      logPath: safeFile,
+    });
+  }
+  if (safeDir) {
+    cmds.push({
+      bin: 'cmd.exe',
+      args: ['/d', '/s', '/c', `start "" "${safeDir}"`],
+      windowsVerbatimArguments: true,
+      logPath: safeDir,
+    });
+  }
+  return cmds;
+}
+
+/** Return a short printable ASCII preview of the leading bytes of a file. */
+export function sniffPrefix(headBytes, maxLen = 32) {
+  if (!headBytes || !headBytes.length) return '';
+  let out = '';
+  const n = Math.min(headBytes.length, maxLen);
+  for (let i = 0; i < n; i++) {
+    const b = headBytes[i];
+    out += b >= 32 && b <= 126 ? String.fromCharCode(b) : '.';
+  }
+  return out;
+}
+
+/**
+ * Validate a downloaded MP4/WebM file against expected size and magic bytes.
+ * Catches truncated fragments (e.g. 16 KB ftyp stub for a 421 MB video) and HTML/error pages.
+ */
+export function validateDownloadedMedia({
+  actualSize = 0,
+  expectedSize = null,
+  headBytes = null,
+  kind = 'mp4',
+  enforceMinSize = true,
+} = {}) {
+  const size = Number(actualSize) || 0;
+  const exp = expectedSize != null && Number(expectedSize) > 0 ? Number(expectedSize) : null;
+  const sniff = sniffPrefix(headBytes);
+  if (size <= 0) {
+    return { ok: false, reason: 'empty-file', expectedSize: exp, actualSize: size, sniff };
+  }
+
+  if (headBytes && headBytes.length > 0) {
+    const textHead = new TextDecoder('latin1').decode(headBytes.subarray(0, 512)).trimStart().toLowerCase();
+    if (
+      textHead.startsWith('<!doctype') ||
+      textHead.startsWith('<html') ||
+      textHead.startsWith('<head') ||
+      textHead.startsWith('<body') ||
+      textHead.startsWith('<?xml') ||
+      textHead.startsWith('mime-version:')
+    ) {
+      return { ok: false, reason: 'non-media-content', expectedSize: exp, actualSize: size, sniff };
+    }
+  }
+
+  const ONE_MB = 1024 * 1024;
+  const MIN_UNKNOWN_SIZE = 256 * 1024;
+  if (exp != null && exp > ONE_MB && size < exp * 0.9) {
+    return { ok: false, reason: 'truncated-download', expectedSize: exp, actualSize: size, sniff };
+  }
+  if (exp != null && exp > 0 && exp <= ONE_MB && size < exp * 0.5) {
+    return { ok: false, reason: 'truncated-download', expectedSize: exp, actualSize: size, sniff };
+  }
+  if (exp == null && enforceMinSize && size < MIN_UNKNOWN_SIZE) {
+    return { ok: false, reason: 'truncated-download', expectedSize: null, actualSize: size, sniff };
+  }
+
+  if (headBytes && headBytes.length >= 8) {
+    const k = String(kind || 'mp4').toLowerCase();
+    if (k === 'mp4' || k === 'm4a' || k === 'mov') {
+      const hasFtyp =
+        headBytes[4] === 0x66 && headBytes[5] === 0x74 && headBytes[6] === 0x79 && headBytes[7] === 0x70;
+      if (!hasFtyp) {
+        return { ok: false, reason: 'non-media-content', expectedSize: exp, actualSize: size, sniff };
+      }
+    } else if (k === 'webm' || k === 'mkv') {
+      const hasEbml =
+        headBytes[0] === 0x1a && headBytes[1] === 0x45 && headBytes[2] === 0xdf && headBytes[3] === 0xa3;
+      if (!hasEbml) {
+        return { ok: false, reason: 'non-media-content', expectedSize: exp, actualSize: size, sniff };
+      }
+    }
+  }
+
+  return { ok: true, actualSize: size, expectedSize: exp, sniff };
+}
+
 export const NOISE_PATTERNS = [
   /if there are any errors,\s*then see the log file/i,
   /see\s+['"]?-l['"]?\s+option in help\/man page/i,
@@ -208,6 +508,60 @@ export const DEP_PACKAGES = Object.freeze({
     versionArg: '-version',
   },
 });
+
+export const DEP_GITHUB_REPOS = Object.freeze({
+  'aria2c': 'aria2/aria2',
+  'yt-dlp': 'yt-dlp/yt-dlp',
+  'Gyan.FFmpeg': 'GyanD/codexffmpeg',
+});
+
+/**
+ * Normalize a version tag (e.g. `release-1.37.0`, `v2026.12.12`, `7.1.1`) into numeric segments.
+ */
+export function parseVersionSegments(raw) {
+  const s = String(raw ?? '').trim().replace(/^(?:release[-_ ]?|v)/i, '');
+  const m = s.match(/(\d+(?:\.\d+)+)/);
+  if (!m) return null;
+  return m[1].split('.').map((n) => Number.parseInt(n, 10));
+}
+
+/**
+ * Compare two numeric version strings. Returns -1 if a < b, 0 if equal, 1 if a > b, or null if unparseable.
+ */
+export function compareVersions(a, b) {
+  const pa = parseVersionSegments(a);
+  const pb = parseVersionSegments(b);
+  if (!pa || !pb) return null;
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] ?? 0;
+    const vb = pb[i] ?? 0;
+    if (va < vb) return -1;
+    if (va > vb) return 1;
+  }
+  return 0;
+}
+
+/**
+ * Parse available upgrades from `winget upgrade` stdout for a whitelisted package ID.
+ * Returns `{ installedVersion, latestVersion }` or null when the package has no listed upgrade.
+ */
+export function parseWingetUpgradeTable(output, packageId) {
+  if (!output || !packageId) return null;
+  const idLower = String(packageId).toLowerCase();
+  for (const rawLine of String(output).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || !line.toLowerCase().includes(idLower)) continue;
+    const cols = line.split(/\s{2,}/);
+    const idIdx = cols.findIndex((c) => c.toLowerCase() === idLower);
+    if (idIdx < 0 || cols.length <= idIdx + 2) continue;
+    const installedVersion = cols[idIdx + 1]?.trim() || null;
+    const latestVersion = cols[idIdx + 2]?.trim() || null;
+    if (!latestVersion || /^(?:unknown|n\/a)$/i.test(latestVersion)) continue;
+    return { installedVersion, latestVersion };
+  }
+  return null;
+}
 
 const WINGET_ACCEPT_FLAGS = Object.freeze([
   '--exact',

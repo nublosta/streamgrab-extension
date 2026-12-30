@@ -20,7 +20,7 @@
     "message": "limpiar"
   },
   "settingsTooltip": {
-    "message": "Ajustes de descarga"
+    "message": "Configuración"
   },
   "mp4ModeLabel": {
     "message": "Modo MP4"
@@ -41,7 +41,7 @@
     "message": "aria2c inactivo"
   },
   "emptyState": {
-    "message": "Aún no se detectaron transmisiones. Reproduce el video y vuelve a abrir esta ventana."
+    "message": "Aún no se han detectado videos ni transmisiones. Reproduce un video y pulsa Actualizar o vuelve a abrir esta ventana."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -316,7 +316,7 @@
     "message": "No se pudo unir video y audio con ffmpeg."
   },
   "btnShowLog": {
-    "message": "Ver registro"
+    "message": "Abrir carpeta"
   },
   "btnCopyLog": {
     "message": "Copiar registro"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Se agotó el tiempo de espera del host nativo al comprobar el puente."
+  },
+  "logsHeading": {
+    "message": "Registros"
+  },
+  "logsCensorDomains": {
+    "message": "Ocultar dominios de sitios en los registros"
+  },
+  "refreshBtn": {
+    "message": "actualizar"
+  },
+  "refreshTooltip": {
+    "message": "Volver a escanear la pestaña activa"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg no disponible"
+  },
+  "statusDotActiveDownload": {
+    "message": "Descarga o fusión en curso"
+  },
+  "statusDotActiveBridge": {
+    "message": "Comunicando con el puente YT-Sniper"
+  },
+  "statusDotDetected": {
+    "message": "Transmisiones detectadas en la página"
+  },
+  "statusDotIdle": {
+    "message": "Inactivo — sin videos ni transmisiones detectadas"
+  },
+  "btnClearLogs": {
+    "message": "Limpiar registros"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Confirmar"
+  },
+  "btnLogsCleared": {
+    "message": "Limpiado"
+  },
+  "clearEmpty": {
+    "message": "vacío :("
+  },
+  "clearDone": {
+    "message": "¡limpiado!"
+  },
+  "refreshDone": {
+    "message": "actualizado"
+  },
+  "logsPrivacyLabel": {
+    "message": "Privacidad"
+  },
+  "censorModeOff": {
+    "message": "Desactivado"
+  },
+  "censorModeBasic": {
+    "message": "Básico"
+  },
+  "censorModeMax": {
+    "message": "Máximo"
+  },
+  "depsCheckUpdates": {
+    "message": "Buscar actualizaciones"
+  },
+  "depsCheckingUpdates": {
+    "message": "Comprobando…"
+  },
+  "depsAllUpToDate": {
+    "message": "Actualizado ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "No se pudo comprobar"
+  },
+  "depsUpdateAvailable": {
+    "message": "Actualización disponible"
   }
 }

@@ -20,7 +20,7 @@
     "message": "wyczyść"
   },
   "settingsTooltip": {
-    "message": "Ustawienia pobierania"
+    "message": "Ustawienia"
   },
   "mp4ModeLabel": {
     "message": "Tryb MP4"
@@ -41,7 +41,7 @@
     "message": "brak aria2c"
   },
   "emptyState": {
-    "message": "Nie wykryto strumieni. Uruchom odtwarzanie wideo i otwórz okno ponownie."
+    "message": "Nie wykryto jeszcze wideo ani strumieni. Odtwórz wideo i kliknij Odśwież lub otwórz to okno ponownie."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -256,7 +256,7 @@
     "message": "Kliknij poniżej, aby wybrać lokalizację zapisu i rozpocząć równoległe pobieranie."
   },
   "transferChooseSaveBtn": {
-    "message": "Wybierz plik i rozpocznij"
+    "message": "Wybierz miejsce zapisu i rozpocznij"
   },
   "transferMissingJob": {
     "message": "Nie znaleziono zadania lub wygasło."
@@ -316,13 +316,13 @@
     "message": "Nie udało się połączyć wideo i audio za pomocą ffmpeg."
   },
   "btnShowLog": {
-    "message": "Pokaż log"
+    "message": "Otwórz folder"
   },
   "btnCopyLog": {
-    "message": "Kopiuj log"
+    "message": "Kopiuj dziennik"
   },
   "btnCopiedLog": {
-    "message": "Skopiowano log ✓"
+    "message": "Skopiowano dziennik ✓"
   },
   "badgeMetaStream": {
     "message": "Meta Video"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Upłynął limit czasu hosta natywnego podczas sprawdzania mostka."
+  },
+  "logsHeading": {
+    "message": "Dziennik"
+  },
+  "logsCensorDomains": {
+    "message": "Ukryj domeny witryn w dzienniku"
+  },
+  "refreshBtn": {
+    "message": "odśwież"
+  },
+  "refreshTooltip": {
+    "message": "Skanuj ponownie aktywną kartę"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg niedostępny"
+  },
+  "statusDotActiveDownload": {
+    "message": "Trwa pobieranie lub łączenie"
+  },
+  "statusDotActiveBridge": {
+    "message": "Łączenie z mostem YT-Sniper"
+  },
+  "statusDotDetected": {
+    "message": "Wykryto strumienie na stronie"
+  },
+  "statusDotIdle": {
+    "message": "Bezczynny — nie wykryto wideo ani strumieni"
+  },
+  "btnClearLogs": {
+    "message": "Wyczyść dziennik"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Potwierdź"
+  },
+  "btnLogsCleared": {
+    "message": "Wyczyszczono"
+  },
+  "clearEmpty": {
+    "message": "pusto :("
+  },
+  "clearDone": {
+    "message": "wyczyszczono!"
+  },
+  "refreshDone": {
+    "message": "odświeżono"
+  },
+  "logsPrivacyLabel": {
+    "message": "Prywatność"
+  },
+  "censorModeOff": {
+    "message": "Wyłączony"
+  },
+  "censorModeBasic": {
+    "message": "Podstawowy"
+  },
+  "censorModeMax": {
+    "message": "Maksymalny"
+  },
+  "depsCheckUpdates": {
+    "message": "Sprawdź aktualizacje"
+  },
+  "depsCheckingUpdates": {
+    "message": "Sprawdzanie…"
+  },
+  "depsAllUpToDate": {
+    "message": "Aktualne ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Nie udało się sprawdzić"
+  },
+  "depsUpdateAvailable": {
+    "message": "Dostępna aktualizacja"
   }
 }

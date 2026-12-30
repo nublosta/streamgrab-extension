@@ -204,5 +204,55 @@ for (const tok of ['--bg:', '--surface:', '--text:', '--muted:', '--border:', '-
 ok(css.includes(':root[data-theme="light"]') && css.includes('@media (prefers-color-scheme:light)'), 'css supports explicit light and auto prefers-color-scheme');
 ok(css.includes('.sg-theme-seg{') && css.includes('.sg-theme-btn[aria-pressed="true"]') && css.includes('.sg-theme-btn:focus-visible'), 'css styles segmented theme control and focus-visible');
 
+// 12. File-backed logging & log button wiring checks
+const bgJs = readText('../background.js');
+ok(idxJs.includes("type:`reveal-log`") && idxJs.includes('btnShowLog') && idxJs.includes('btnCopyLog') && idxJs.includes('onClick:copyLog'), 'popup wires Show log and Copy log buttons');
+ok(trHtml.includes('id="showLogBtn"') && trHtml.includes('id="copyLogBtn"') && trJs.includes("type: 'reveal-log'") && trJs.includes('clipboard.writeText'), 'transfer window wires Show log and Copy log buttons');
+ok(bgJs.includes("action: 'log-event'") && bgJs.includes("event: 'range-probe'") && bgJs.includes("event: 'fallback-standard'"), 'background logs range probe and fallback events');
+ok(idxJs.includes('sgLogsPanel') && idxJs.includes('logsHeading') && idxJs.includes("type:`read-log`"), 'Settings panel exposes permanent Show log and Copy log buttons');
+ok(bgJs.includes("case 'read-log':") && bgJs.includes('flushLogBuffer') && bgJs.includes("event: 'session-start'"), 'background supports read-log and buffered always-on session logging');
+ok(bgJs.includes('needsLogReflush') && bgJs.includes("source: 'download'") && bgJs.includes("tier: 'blob'") && bgJs.includes("tier: 'chrome.downloads'"), 'background logs all download paths with reflush safety');
+ok(idxJs.includes('setErr(') && idxJs.includes('setLogErr(') && trJs.includes("if (!res?.ok)"), 'UI surfaces reveal-log errors instead of failing silently');
+ok(bgJs.includes('onLateFallback') && bgJs.includes('runLateFallback') && bgJs.includes('lateFallbackStarted'), 'background wires late aria2c integrity fallback without hanging');
+ok(idxJs.includes('censorMode') && idxJs.includes('censorLogDomains') && idxJs.includes('logsPrivacyLabel') && bgJs.includes('censorMode') && bgJs.includes('censorLogDomains'), 'Settings and background wire 3-level censorMode with legacy censorLogDomains migration');
+ok(idxJs.includes('kids.length?g.jsx(type,{...props,children:kids.length===1?kids[0]:kids}):g.jsx(type,{...props})'), 'sgEl omits children when empty (prevents React #137 on input)');
+ok(!/sgEl\(`input`,\{[^}]*\},/.test(idxJs), 'no sgEl(input, ...) call passes children');
+ok(trJs.includes('sanitizeMp4Filename') && trJs.includes('excludeAcceptAllOption: true') && trJs.includes('multipart/related'), 'transfer.js enforces media extension and rejects html/mhtml');
+ok(bgJs.includes("if (probe.reason === 'non-media-content')") && bgJs.includes('probeRangeSupport(url, { referer })') && idxJs.includes('referer:refUrl'), 'background blocks HTML fallback to chrome.downloads and forwards referer');
+const hostJs = readText('../native-host/host.js');
+ok(hostJs.includes('Accept-Encoding: identity') && hostJs.includes('Sec-Fetch-Dest: video') && hostJs.includes('Sec-Fetch-Mode: no-cors') && hostJs.includes('getSecFetchSite'), 'aria2c sends video Sec-Fetch and identity Accept-Encoding headers');
+ok(bgJs.includes('getCookieHeaderInfo') && bgJs.includes('hasCookies:') && bgJs.includes('cookieCount') && bgJs.includes('hasReferer:'), 'background collects parent-domain cookies and logs redacted flags');
+ok(cs.includes("msg?.type === 'sg-rescan'") && bgJs.includes("case 'rescan-tab':") && idxJs.includes('refreshBtn') && idxJs.includes("type:`rescan-tab`"), 'Refresh button triggers live tab rescan');
+ok(idxJs.includes('function sgDisplayUrl(') && idxJs.includes('sgDisplayUrl(s.url,censorMode)') && idxJs.includes('sgDisplayUrl(tab?.url,censorMode)') && idxJs.includes('sgDisplayTitle('), 'popup masks card and header URLs/titles live according to censorMode');
+ok(bgJs.includes('resolveCookieStoreId') && bgJs.includes('getAllCookieStores') && bgJs.includes('storeOpt') && idxJs.includes('tabId:tab?.id??null'), 'cookie collection resolves incognito storeId for originating tabId');
+ok(idxJs.includes('function y({s,title,tabUrl,tabId,mp4Mode,censorMode})') && !idxJs.includes('meta-download`,tabId:tab?.id') && !idxJs.includes('mp4-download`,tabId:tab?.id'), 'card component receives tabId prop without undefined tab ref');
+ok(cs.includes("if (items.length && chrome?.runtime?.id && typeof chrome.runtime.sendMessage === 'function')"), 'content.js guards content-found sendMessage against invalidated context');
+ok(trJs.includes('picker-error') && trJs.includes('transfer-exception') && trJs.includes("addEventListener('beforeunload'"), 'transfer.js logs/surfaces picker errors and cancels on unload');
+ok(bgJs.includes('chrome.windows?.onRemoved') && bgJs.includes("'mt-windows'"), 'background.js clears stuck browser-mt job state when transfer window closes');
+
+// Validate every named import in transfer.js actually exists in its target module
+for (const imp of trJs.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"](\.[^'"]+)['"]/g)) {
+  const targetPath = '../' + imp[2].replace(/^\.\//, '');
+  const modSrc = readText(targetPath);
+  const exportsList = new Set();
+  for (const em of modSrc.matchAll(/export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)/g)) {
+    exportsList.add(em[1]);
+  }
+  for (const em of modSrc.matchAll(/export\s*\{([^}]+)\}/g)) {
+    for (const part of em[1].split(',')) {
+      const tok = part.trim();
+      if (!tok) continue;
+      const asMatch = /as\s+([A-Za-z0-9_$]+)/.exec(tok);
+      exportsList.add(asMatch ? asMatch[1] : tok);
+    }
+  }
+  for (const spec of imp[1].split(',')) {
+    const clean = spec.trim();
+    if (!clean) continue;
+    const orig = clean.split(/\s+as\s+/)[0].trim();
+    ok(exportsList.has(orig), `transfer.js import ${orig} exists in ${imp[2]}`);
+  }
+}
+
 console.log(fails ? `${fails} FAILURES` : 'ALL PASSED');
 Deno.exit(fails ? 1 : 0);

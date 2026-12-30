@@ -200,6 +200,16 @@ try {
     userAgent: 'StreamGrabTestUA',
     cookie: 'sid=xyz',
     filename: 'aria_clip:test.mp4',
+    expectedSize: tinyMp4.length,
+  });
+  const rAriaTrunc = await runHost({
+    action: 'aria2c',
+    url: ariaUrl,
+    referer: 'https://ref.example/page',
+    userAgent: 'StreamGrabTestUA',
+    cookie: 'sid=xyz',
+    filename: 'bogus_421mb.mp4',
+    expectedSize: 421 * 1024 * 1024,
   });
   const rAriaDup = await runHost({
     action: 'aria2c',
@@ -225,6 +235,26 @@ try {
   });
   const rRevealBad1 = await runHost({ action: 'reveal-log', path: `${tmpLocalAppData}\\StreamGrab\\logs\\..\\..\\win.ini` });
   const rRevealBad2 = await runHost({ action: 'reveal-log', path: `${tmpLocalAppData}\\StreamGrab\\logs\\missing.log` });
+  const rLogEvent = await runHost({
+    action: 'log-event',
+    source: 'bg',
+    event: 'range-probe',
+    tier: 'Range',
+    httpStatus: 206,
+    contentType: 'video/mp4',
+    contentLength: 2048000,
+    bytes: 2048000,
+    url: 'https://cdn.example.invalid/v.mp4?token=SUPERSECRET&id=9',
+    finalUrl: 'https://edge.example.invalid/v.mp4?sig=ANOTHERSECRET&id=9',
+  });
+  const rLogDivider = await runHost({
+    action: 'log-event',
+    source: 'sw',
+    event: 'session-start',
+    newSession: true,
+    message: 'next-run',
+  });
+  const rReadLog = await runHost({ action: 'read-log' });
 
   // Meta separate video+audio muxing, duplicate check, and video-only
   const metaVUrl = `http://127.0.0.1:${srv.addr.port}/meta/v/AQvid.mp4`;
@@ -365,6 +395,10 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
     rAria.frames.at(-1)?.status === 'completed' && rAria.frames.at(-1)?.alreadyExists === false &&
     rAria.frames.at(-1)?.filename === 'aria_clip_test.mp4' &&
     dlAfter.includes('aria_clip_test.mp4');
+  const fTrunc = rAriaTrunc.frames.at(-1);
+  const okAriaTrunc = rAriaTrunc.code === 0 && fTrunc?.status === 'error' &&
+    fTrunc?.code === 'INTEGRITY_FAILED' && fTrunc?.reason === 'truncated-download' &&
+    fTrunc?.fallback === true && !dlAfter.includes('bogus_421mb.mp4');
   const okAriaDup = rAriaDup.code === 0 && !rAriaDup.frames.some((f) => f.status === 'progress') &&
     rAriaDup.frames.at(-1)?.status === 'completed' && rAriaDup.frames.at(-1)?.alreadyExists === true;
   const okAriaCancel = rAriaCancel.code === 0 && rAriaCancel.cancelMs != null && rAriaCancel.cancelMs < 4000 &&
@@ -376,7 +410,21 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
   const ok403 = r403.code === 0 && f403?.status === 'error' && f403?.reason === 'http' &&
     f403?.httpStatus === 403 && !/see the log file/i.test(f403?.message || '') &&
     logExists && typeof f403?.logTail === 'string' && f403.logTail.length > 0;
-  const okRevealReject = rRevealBad1.frames.at(-1)?.status === 'error' && rRevealBad2.frames.at(-1)?.status === 'error';
+  const okRevealReject = rRevealBad1.frames.at(-1)?.status === 'error' &&
+    rRevealBad2.frames.at(-1)?.status === 'ok' &&
+    typeof rRevealBad2.frames.at(-1)?.logPath === 'string' &&
+    rRevealBad2.frames.at(-1).logPath.includes('StreamGrab\\logs');
+  let sessionLogText = '';
+  const logEvFrame = rLogEvent.frames.at(-1);
+  try { sessionLogText = logEvFrame?.logPath ? await Deno.readTextFile(logEvFrame.logPath) : ''; } catch { /* ignore */ }
+  const okLogEvent = rLogEvent.code === 0 && logEvFrame?.status === 'ok' &&
+    rLogDivider.code === 0 && rReadLog.code === 0 &&
+    sessionLogText.includes('tier=Range') && sessionLogText.includes('http=206') &&
+    sessionLogText.includes('contentType=video/mp4') && sessionLogText.includes('contentLength=2048000') &&
+    sessionLogText.includes('\n\n====================') && sessionLogText.includes('session-start') &&
+    (rReadLog.frames.at(-1)?.logTail || '').includes('next-run') &&
+    !sessionLogText.includes('SUPERSECRET') && !sessionLogText.includes('ANOTHERSECRET') &&
+    sessionLogText.includes('[REDACTED]');
 
   const probeMeta = await new Deno.Command(ffprobeBin, {
     args: ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', `${tmpProfile}\\Downloads\\threads_clip.mp4`],
@@ -423,11 +471,11 @@ await Deno.writeTextFile(${JSON.stringify(doneFile)}, JSON.stringify({ finishedA
     markerData?.args?.includes(bridgeUrl);
 
   const allOk = ok720 && ok720Dup && okBest && okLong && okAud && okAudDup && okCyr && okV && okc &&
-    okProbe && okAria && okAriaDup && okAriaCancel && ok403 && okRevealReject && okMetaAv && okMetaAvDup && okMetaV &&
+    okProbe && okAria && okAriaTrunc && okAriaDup && okAriaCancel && ok403 && okRevealReject && okLogEvent && okMetaAv && okMetaAvDup && okMetaV &&
     okDepsCheck && okDepsReject && okBridgeErrors && okBridgeRecovery && okBridgeLaunch;
   console.log(allOk ? 'QUALITY HOST OK' : 'QUALITY HOST FAIL', {
     ok720, ok720Dup, okBest, okLong, okAud, okAudDup, okCyr, okV, okc,
-    okProbe, okAria, okAriaDup, okAriaCancel, ok403, okRevealReject, okMetaAv, okMetaAvDup, okMetaV,
+    okProbe, okAria, okAriaTrunc, okAriaDup, okAriaCancel, ok403, okRevealReject, okLogEvent, okMetaAv, okMetaAvDup, okMetaV,
     okDepsCheck, okDepsReject, okBridgeErrors, okBridgeRecovery, okBridgeLaunch, launchElapsedMs,
   });
   if (!allOk) Deno.exit(1);

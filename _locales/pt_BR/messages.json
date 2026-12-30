@@ -20,7 +20,7 @@
     "message": "limpar"
   },
   "settingsTooltip": {
-    "message": "Configurações de download"
+    "message": "Configurações"
   },
   "mp4ModeLabel": {
     "message": "Modo MP4"
@@ -41,7 +41,7 @@
     "message": "aria2c inativo"
   },
   "emptyState": {
-    "message": "Nenhum fluxo detectado ainda. Inicie o vídeo e reabra este popup."
+    "message": "Nenhum vídeo ou stream detectado ainda. Reproduza um vídeo e clique em Atualizar ou reabra esta janela."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -316,13 +316,13 @@
     "message": "Falha ao mesclar vídeo e áudio com ffmpeg."
   },
   "btnShowLog": {
-    "message": "Ver log"
+    "message": "Abrir pasta"
   },
   "btnCopyLog": {
-    "message": "Copiar log"
+    "message": "Copiar registro"
   },
   "btnCopiedLog": {
-    "message": "Log copiado ✓"
+    "message": "Registro copiado ✓"
   },
   "badgeMetaStream": {
     "message": "Meta Video"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "O host nativo expirou ao verificar a ponte."
+  },
+  "logsHeading": {
+    "message": "Registros"
+  },
+  "logsCensorDomains": {
+    "message": "Ocultar domínios de sites nos registros"
+  },
+  "refreshBtn": {
+    "message": "atualizar"
+  },
+  "refreshTooltip": {
+    "message": "Reescanear a aba ativa"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg indisponível"
+  },
+  "statusDotActiveDownload": {
+    "message": "Download ou mesclagem em andamento"
+  },
+  "statusDotActiveBridge": {
+    "message": "Comunicando com a ponte YT-Sniper"
+  },
+  "statusDotDetected": {
+    "message": "Streams detectados na página"
+  },
+  "statusDotIdle": {
+    "message": "Ocioso — nenhum vídeo ou stream detectado"
+  },
+  "btnClearLogs": {
+    "message": "Limpar registros"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Confirmar"
+  },
+  "btnLogsCleared": {
+    "message": "Limpo"
+  },
+  "clearEmpty": {
+    "message": "vazio :("
+  },
+  "clearDone": {
+    "message": "limpo!"
+  },
+  "refreshDone": {
+    "message": "atualizado"
+  },
+  "logsPrivacyLabel": {
+    "message": "Privacidade"
+  },
+  "censorModeOff": {
+    "message": "Desativado"
+  },
+  "censorModeBasic": {
+    "message": "Básico"
+  },
+  "censorModeMax": {
+    "message": "Máximo"
+  },
+  "depsCheckUpdates": {
+    "message": "Verificar atualizações"
+  },
+  "depsCheckingUpdates": {
+    "message": "Verificando…"
+  },
+  "depsAllUpToDate": {
+    "message": "Atualizado ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Falha ao verificar"
+  },
+  "depsUpdateAvailable": {
+    "message": "Atualização disponível"
   }
 }

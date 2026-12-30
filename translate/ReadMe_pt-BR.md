@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-v2.4.0-blue" alt="Versão">
+    <img src="https://img.shields.io/badge/version-v2.5.0-blue" alt="Versão">
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="Plataforma">
     <img src="https://img.shields.io/badge/manifest-V3-4285F4" alt="Manifesto">
     <img src="https://img.shields.io/badge/native%20host-Deno-000000" alt="Runtime">
@@ -47,7 +47,11 @@
 - **Integração com a ponte YT-Sniper**: Nas rotas compatíveis do YouTube (`/watch`, `/shorts`, `/playlist`, `/show`, `/@handle`, `/channel`), exibe o card **"Baixar no YT-Sniper"** via `com.streamgrab.host` (`bridge-check` / `bridge-launch`) com o link localizado **"Obtenha no GitHub"** ([YT-Sniper](https://github.com/nublosta/YT-Sniper)). A contagem de coleções é lida dos selos de duração (`badge-shape.ytBadgeShapeThumbnailBadge`) e espelhada no cabeçalho do popup e no ícone da barra (limite `50+` em coleções, `1` em `/watch` e `/shorts`).
 - **Streams MSE Meta / Threads**: Detecta requisições segmentadas `fbcdn.net` / `cdninstagram.com` (`bytestart`/`byteend` ou `video/mp4`/`audio/mp4`), preserva parâmetros assinados, agrupa faixas de vídeo e áudio e faz mux em `%TEMP%` com `ffmpeg` (`Vídeo + Áudio`, `Somente vídeo` ou `Somente áudio`).
 - **Filtragem limpa de `BLOB VIDEO`**: Suporta downloads `blob:` na aba em sites como Telegram Web enquanto suprime duplicatas MSE `BLOB VIDEO` no YouTube e Meta/Threads.
-- **Erros legíveis e logs do `aria2c`**: Remove rodapés/tabelas poluídas do `aria2c` em favor de motivos localizados (status HTTP, erro de range, timeout, DNS, disco cheio), salvando logs em `%LOCALAPPDATA%\StreamGrab\logs` com botões **Ver log** e **Copiar log**.
+- **Downloads MP4 com cookies e anti-bot**: Resolve armazenamentos de cookies anônimos/privados (`chrome.cookies.getAllCookieStores`) e encaminha `Referer`, `User-Agent`, `Accept-Encoding: identity` e `Sec-Fetch-*` ao `aria2c`, com validação de integridade pós-download.
+- **Registros contínuos e controles**: Grava `streamgrab.log` com rotação diária em `%LOCALAPPDATA%\StreamGrab\logs`, erros legíveis do `aria2c`, **Abrir pasta** (`reveal-log`), **Copiar registro** e **Limpar registros** em 2 etapas.
+- **Privacidade / Redação em 3 níveis (`off` | `basic` | `max`)**: Linha dedicada **Privacidade** controlando a redação de domínios, caminhos/consultas, URLs completas, nomes de arquivo e caminhos de usuário em logs, área de transferência e UI sem alterar downloads reais.
+- **Verificação de atualizações sob demanda**: Checagem local rápida ao abrir o popup e botão manual **Verificar atualizações** (`winget upgrade` / fallback GitHub Releases) para `aria2c`, `yt-dlp` e `ffmpeg`.
+- **Botão Atualizar e indicador de status ao vivo**: Reescaneia a aba ativa sem recarregar e exibe um indicador de 5 estados (vermelho sem `ffmpeg`, ciano pulsante ponte YT-Sniper, verde pulsante download ativo, verde fixo mídia encontrada, cinza ocioso).
 - **Downloader híbrido MP4/WebM de 3 níveis**: Alterna automaticamente de `aria2c` nativo multiconexão para streaming `Range` multithread no navegador (`transfer.html`) e fallback `chrome.downloads`.
 - **Inspeção de manifestos HLS**: Analisa playlists HLS sem DRM para exibir quantidade de segmentos, duração, contêiner (`TS` / `fMP4`), variantes, status `LIVE` e detecção DRM.
 - **Downloads nativos `yt-dlp` com um clique**: Executa `yt-dlp` + `ffmpeg` localmente para mesclar vídeo e áudio em `%USERPROFILE%\Downloads` com progresso ao vivo, velocidade, ETA, verificação de duplicatas e cancelamento limpo.

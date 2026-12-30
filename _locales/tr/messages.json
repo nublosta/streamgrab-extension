@@ -20,7 +20,7 @@
     "message": "temizle"
   },
   "settingsTooltip": {
-    "message": "İndirme ayarları"
+    "message": "Ayarlar"
   },
   "mp4ModeLabel": {
     "message": "MP4 modu"
@@ -41,7 +41,7 @@
     "message": "aria2c yok"
   },
   "emptyState": {
-    "message": "Henüz akış algılanmadı. Videoyu oynatın ve bu pencereyi tekrar açın."
+    "message": "Henüz video veya akış algılanmadı. Bir video oynatın ve Yenile'ye tıklayın ya da bu pencereyi yeniden açın."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -316,7 +316,7 @@
     "message": "ffmpeg ile video ve ses birleştirilemedi."
   },
   "btnShowLog": {
-    "message": "Günlüğü göster"
+    "message": "Klasörü aç"
   },
   "btnCopyLog": {
     "message": "Günlüğü kopyala"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Köprü kontrol edilirken yerel ana bilgisayar zaman aşımına uğradı."
+  },
+  "logsHeading": {
+    "message": "Günlükler"
+  },
+  "logsCensorDomains": {
+    "message": "Günlüklerde site alan adlarını gizle"
+  },
+  "refreshBtn": {
+    "message": "yenile"
+  },
+  "refreshTooltip": {
+    "message": "Etkin sekmeyi yeniden tara"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg kullanılamıyor"
+  },
+  "statusDotActiveDownload": {
+    "message": "İndirme veya birleştirme sürüyor"
+  },
+  "statusDotActiveBridge": {
+    "message": "YT-Sniper köprüsüyle iletişim kuruluyor"
+  },
+  "statusDotDetected": {
+    "message": "Sayfada akışlar algılandı"
+  },
+  "statusDotIdle": {
+    "message": "Boşta — video veya akış algılanmadı"
+  },
+  "btnClearLogs": {
+    "message": "Günlükleri temizle"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Onayla"
+  },
+  "btnLogsCleared": {
+    "message": "Temizlendi"
+  },
+  "clearEmpty": {
+    "message": "boş :("
+  },
+  "clearDone": {
+    "message": "temizlendi!"
+  },
+  "refreshDone": {
+    "message": "yenilendi"
+  },
+  "logsPrivacyLabel": {
+    "message": "Gizlilik"
+  },
+  "censorModeOff": {
+    "message": "Kapalı"
+  },
+  "censorModeBasic": {
+    "message": "Temel"
+  },
+  "censorModeMax": {
+    "message": "Maksimum"
+  },
+  "depsCheckUpdates": {
+    "message": "Güncellemeleri denetle"
+  },
+  "depsCheckingUpdates": {
+    "message": "Denetleniyor…"
+  },
+  "depsAllUpToDate": {
+    "message": "Güncel ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Güncellemeler denetlenemedi"
+  },
+  "depsUpdateAvailable": {
+    "message": "Güncelleme var"
   }
 }

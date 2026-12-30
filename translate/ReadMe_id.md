@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-v2.4.0-blue" alt="Versi">
+    <img src="https://img.shields.io/badge/version-v2.5.0-blue" alt="Versi">
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6" alt="Platform">
     <img src="https://img.shields.io/badge/manifest-V3-4285F4" alt="Manifest">
     <img src="https://img.shields.io/badge/native%20host-Deno-000000" alt="Runtime">
@@ -47,7 +47,11 @@
 - **Integrasi Jembatan YT-Sniper**: Di rute YouTube yang didukung (`/watch`, `/shorts`, `/playlist`, `/show`, `/@handle`, `/channel`), menampilkan kartu **"Unduh di YT-Sniper"** yang didukung oleh `com.streamgrab.host` (`bridge-check` / `bridge-launch`) dengan tautan lokal **"Dapatkan di GitHub"** ([YT-Sniper](https://github.com/nublosta/YT-Sniper)). Jumlah item koleksi dibaca dari lencana durasi thumbnail (`badge-shape.ytBadgeShapeThumbnailBadge`) dan dicerminkan ke header popup serta lencana ikon toolbar (batas `50+` untuk koleksi, `1` untuk `/watch` dan `/shorts`).
 - **Aliran MSE Meta / Threads**: Mendeteksi permintaan media tersegmen `fbcdn.net` / `cdninstagram.com` (`bytestart`/`byteend` atau `video/mp4`/`audio/mp4`), mempertahankan token kueri bertanda tangan apa adanya, mengelompokkan trek video dan audio, serta menggabungkannya di `%TEMP%` dengan `ffmpeg` (`Video + Audio`, `Video saja`, atau `Audio saja`).
 - **Penyaringan `BLOB VIDEO` yang Bersih**: Mendukung unduhan `blob:` dalam tab di situs seperti Telegram Web sambil menekan duplikat MSE `BLOB VIDEO` liar di rute YouTube dan Meta/Threads.
-- **Pesan Error & Log `aria2c` yang Mudah Dibaca**: Menghapus footer/tabel `aria2c` yang berisik dan menampilkan alasan kegagalan lokal (status HTTP, error rentang, timeout, DNS, disk penuh), menyimpan log error ke `%LOCALAPPDATA%\StreamGrab\logs` dengan tindakan **Tampilkan log** dan **Salin log**.
+- **Unduhan MP4 Berautentikasi Cookie & Anti-Bot**: Mendeteksi penyimpanan cookie penyamaran/pribadi (`chrome.cookies.getAllCookieStores`) dan meneruskan header `Referer`, `User-Agent`, `Accept-Encoding: identity`, serta `Sec-Fetch-*` ke `aria2c`, lengkap dengan validasi integritas pasca-unduh.
+- **Log Selalu Aktif & Kontrol**: Menyimpan `streamgrab.log` berotasi harian di `%LOCALAPPDATA%\StreamGrab\logs` dengan ringkasan error `aria2c`, **Buka folder** (`reveal-log`), **Salin log**, dan **Hapus log** 2 langkah.
+- **Privasi / Redaksi 3 Level (`off` | `basic` | `max`)**: Baris khusus **Privasi** untuk menyensor domain, path/query, URL penuh, nama file, dan path pengguna di log, clipboard, dan UI tanpa mengubah unduhan maupun nama file asli di disk.
+- **Cek Pembaruan Dependensi Sesuai Permintaan**: Pemeriksaan lokal cepat saat popup dibuka plus tombol manual **Periksa pembaruan** (`winget upgrade` / cadangan GitHub Releases) untuk `aria2c`, `yt-dlp`, dan `ffmpeg`.
+- **Tombol Segarkan & Indikator Status Langsung**: Pindai ulang tab aktif tanpa memuat ulang dan pantau 5 status prioritas (merah `ffmpeg` hilang, sian berkedip bridge YT-Sniper, hijau berkedip unduhan aktif, hijau solid media ditemukan, abu-abu siaga).
 - **Pengunduh Hibrida MP4/WebM 3 Tingkat**: Secara otomatis beralih dari `aria2c` native multi-koneksi ke streaming `Range` browser multi-thread (`transfer.html`) dan fallback `chrome.downloads` standar.
 - **Inspeksi Manifes HLS**: Mengurai daftar putar HLS non-DRM untuk menampilkan jumlah segmen, durasi, jenis wadah (`TS` / `fMP4`), jumlah varian, status `LIVE`, dan deteksi DRM.
 - **Unduhan `yt-dlp` Native Sekali Klik**: Menjalankan `yt-dlp` + `ffmpeg` secara lokal untuk menggabungkan video dan audio ke `%USERPROFILE%\Downloads` dengan progres langsung, kecepatan, ETA, pemeriksaan duplikat, dan pembatalan bersih.

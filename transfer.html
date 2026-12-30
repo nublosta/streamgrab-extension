@@ -10,7 +10,7 @@
     <div class="flex flex-col p-3 gap-2">
       <header class="flex items-center justify-between border-b border-white/10 pb-2">
         <div class="flex items-center gap-2">
-          <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400"></span>
+          <span id="statusDot" class="sg-status-dot sg-status-idle" role="status"><span class="sg-status-ring" aria-hidden="true"></span><span class="sg-status-core" aria-hidden="true"></span></span>
           <h1 class="mono text-sm font-semibold tracking-tight" data-i18n="transferHeading">Browser Multi-Thread MP4</h1>
         </div>
         <span id="tierBadge" class="mono rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300"></span>
@@ -36,6 +36,10 @@
         </div>
         <p id="doneText" class="hidden mono mt-2.5 text-[11px] text-emerald-300"></p>
         <p id="errText" class="hidden mono mt-2.5 rounded border border-red-500/30 bg-red-500/10 px-2 py-1.5 text-[10px] leading-snug text-red-300 sg-err-wrap"></p>
+        <div id="errLogBtns" class="hidden mt-1.5 flex flex-wrap items-center gap-1.5">
+          <button id="showLogBtn" type="button" class="mono rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-zinc-200 cursor-pointer whitespace-nowrap hover:bg-white/15" data-i18n="btnShowLog">Open folder</button>
+          <button id="copyLogBtn" type="button" class="mono rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-zinc-200 cursor-pointer whitespace-nowrap hover:bg-white/15" data-i18n="btnCopyLog">Copy log</button>
+        </div>
       </div>
     </div>
   </body>

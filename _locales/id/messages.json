@@ -17,10 +17,10 @@
     }
   },
   "clearBtn": {
-    "message": "hapus"
+    "message": "bersihkan"
   },
   "settingsTooltip": {
-    "message": "Pengaturan unduhan"
+    "message": "Pengaturan"
   },
   "mp4ModeLabel": {
     "message": "Mode MP4"
@@ -41,7 +41,7 @@
     "message": "aria2c nonaktif"
   },
   "emptyState": {
-    "message": "Belum ada stream terdeteksi. Putar video lalu buka kembali popup ini."
+    "message": "Belum ada video atau stream yang terdeteksi. Putar video lalu klik Segarkan atau buka kembali popup ini."
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -316,7 +316,7 @@
     "message": "Gagal menggabungkan video dan audio dengan ffmpeg."
   },
   "btnShowLog": {
-    "message": "Tampilkan log"
+    "message": "Buka folder"
   },
   "btnCopyLog": {
     "message": "Salin log"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "Host native kehabisan waktu saat memeriksa jembatan."
+  },
+  "logsHeading": {
+    "message": "Log"
+  },
+  "logsCensorDomains": {
+    "message": "Sembunyikan domain situs di log"
+  },
+  "refreshBtn": {
+    "message": "muat ulang"
+  },
+  "refreshTooltip": {
+    "message": "Pindai ulang tab aktif"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg tidak tersedia"
+  },
+  "statusDotActiveDownload": {
+    "message": "Unduhan atau penggabungan sedang berlangsung"
+  },
+  "statusDotActiveBridge": {
+    "message": "Berkomunikasi dengan bridge YT-Sniper"
+  },
+  "statusDotDetected": {
+    "message": "Stream terdeteksi di halaman"
+  },
+  "statusDotIdle": {
+    "message": "Siaga — tidak ada video atau stream terdeteksi"
+  },
+  "btnClearLogs": {
+    "message": "Hapus log"
+  },
+  "btnClearLogsConfirm": {
+    "message": "Konfirmasi"
+  },
+  "btnLogsCleared": {
+    "message": "Dihapus"
+  },
+  "clearEmpty": {
+    "message": "kosong :("
+  },
+  "clearDone": {
+    "message": "dibersihkan!"
+  },
+  "refreshDone": {
+    "message": "disegarkan"
+  },
+  "logsPrivacyLabel": {
+    "message": "Privasi"
+  },
+  "censorModeOff": {
+    "message": "Nonaktif"
+  },
+  "censorModeBasic": {
+    "message": "Dasar"
+  },
+  "censorModeMax": {
+    "message": "Maksimal"
+  },
+  "depsCheckUpdates": {
+    "message": "Periksa pembaruan"
+  },
+  "depsCheckingUpdates": {
+    "message": "Memeriksa…"
+  },
+  "depsAllUpToDate": {
+    "message": "Terbaru ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "Gagal memeriksa pembaruan"
+  },
+  "depsUpdateAvailable": {
+    "message": "Pembaruan tersedia"
   }
 }

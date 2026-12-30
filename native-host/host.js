@@ -5,18 +5,30 @@ import {
   buildBridgeLaunchArgs,
   buildDepCommandSpec,
   buildMetaFfmpegArgs,
+  buildRevealLogCommands,
+  buildSessionDivider,
+  cleanDuplicateMediaName,
+  compareVersions,
+  DEP_GITHUB_REPOS,
   DEP_PACKAGES,
   detectFfmpegPackageIdFromText,
+  extractLogDateStamp,
   FFMPEG_WINGET_IDS,
+  formatLocalDateStamp,
+  formatLogEntry,
   isPathInside,
   isSafeBridgeTargetUrl,
   isUpToDateOutput,
   parseDepVersion,
+  parseWingetUpgradeTable,
+  redactText,
+  shouldRotateDaily,
   stripLeadingNotificationCount,
   stripToolNoise,
   summarizeAria2cError,
   tailText,
   validateBridgeManifest,
+  validateDownloadedMedia,
 } from './host-utils.js';
 
 function fileUrlToPath(url) {
@@ -28,6 +40,53 @@ function fileUrlToPath(url) {
 const projectRoot = fileUrlToPath(new URL('..', import.meta.url));
 const downloadsDir = `${Deno.env.get('USERPROFILE') || Deno.env.get('HOME') || projectRoot}\\Downloads`;
 const logsDir = `${Deno.env.get('LOCALAPPDATA') || Deno.env.get('TEMP') || projectRoot}\\StreamGrab\\logs`;
+const sessionLogPath = `${logsDir}\\streamgrab.log`;
+const sessionLogRotatePath = `${logsDir}\\streamgrab.1.log`;
+const SESSION_LOG_MAX_BYTES = 1024 * 1024;
+let logWriteQueue = Promise.resolve();
+
+function appendSessionLog(entry, opts = {}) {
+  logWriteQueue = logWriteQueue.then(async () => {
+    try {
+      await Deno.mkdir(logsDir, { recursive: true });
+      const now = opts.now instanceof Date ? opts.now : new Date();
+      const today = formatLocalDateStamp(now);
+      let fileExists = false;
+      try {
+        const st = await Deno.stat(sessionLogPath);
+        fileExists = true;
+        let existingDate = null;
+        if (st.mtime instanceof Date && !Number.isNaN(st.mtime.getTime())) {
+          existingDate = formatLocalDateStamp(st.mtime);
+        } else {
+          existingDate = extractLogDateStamp(await Deno.readTextFile(sessionLogPath).catch(() => ''));
+        }
+        if (shouldRotateDaily(existingDate, today)) {
+          const archived = `${logsDir}\\streamgrab-${existingDate}.log`;
+          await removeFileSafe(archived);
+          await Deno.rename(sessionLogPath, archived).catch(async () => {
+            await removeFileSafe(sessionLogPath);
+          });
+          await pruneLogs(20);
+          fileExists = false;
+        } else if (st.size >= SESSION_LOG_MAX_BYTES) {
+          await removeFileSafe(sessionLogRotatePath);
+          await Deno.rename(sessionLogPath, sessionLogRotatePath).catch(() => {});
+          fileExists = false;
+        }
+      } catch { /* file does not exist yet */ }
+
+      const needsDivider = !!(opts.newSession || entry?.event === 'session-start') && fileExists;
+      const prefix = needsDivider ? buildSessionDivider(now, entry?.source || 'session') : '';
+      const censorMode = opts.censorMode !== undefined
+        ? (opts.censorMode === 'off' || opts.censorMode === 'basic' || opts.censorMode === 'max' ? opts.censorMode : 'basic')
+        : (opts.censorDomains !== undefined ? (opts.censorDomains ? 'basic' : 'off') : 'basic');
+      const line = formatLogEntry({ ...entry, ts: entry?.ts || now.toISOString() }, { censorMode });
+      await Deno.writeTextFile(sessionLogPath, `${prefix}${line}`, { append: true });
+    } catch { /* logging must never break downloads */ }
+  });
+  return logWriteQueue;
+}
 
 async function removeFileSafe(path) {
   if (path) await Deno.remove(path).catch(() => {});
@@ -54,10 +113,13 @@ async function createLogPath(prefix) {
   return `${logsDir}\\${prefix}-${ts}-${rand}.log`;
 }
 
-async function readLogTail(path) {
+async function readLogTail(path, opts = {}) {
   try {
     const text = await Deno.readTextFile(path);
-    return tailText(text, 6000);
+    const censorMode = opts.censorMode !== undefined
+      ? (opts.censorMode === 'off' || opts.censorMode === 'basic' || opts.censorMode === 'max' ? opts.censorMode : 'basic')
+      : (opts.censorDomains !== undefined ? (opts.censorDomains ? 'basic' : 'off') : 'basic');
+    return redactText(tailText(text, 6000), { censorMode });
   } catch {
     return '';
   }
@@ -175,8 +237,9 @@ function sanitizeAriaFilename(name) {
   const base = String(name || 'video.mp4').split(/[\\/]/).pop() || 'video.mp4';
   const normalized = stripLeadingNotificationCount(base);
   const clean = normalized.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim();
-  const m = /^(.+?)(\.[a-z0-9]{1,8})$/i.exec(clean);
-  if (!m) return clean.replace(/[. ]+$/g, '').slice(0, 80) || 'video.mp4';
+  const deduped = cleanDuplicateMediaName(clean, 'mp4');
+  const m = /^(.+?)(\.[a-z0-9]{1,8})$/i.exec(deduped);
+  if (!m) return deduped.replace(/[. ]+$/g, '').slice(0, 80) || 'video.mp4';
   const stem = m[1].replace(/[. ]+$/g, '').slice(0, 80).trim() || 'video';
   return `${stem}${m[2]}`;
 }
@@ -314,7 +377,21 @@ const stripAnsi = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 const cleanHeaderVal = (v) =>
   typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim() : '';
 
+function getSecFetchSite(targetUrl, refererUrl) {
+  if (!refererUrl) return 'none';
+  try {
+    const t = new URL(targetUrl);
+    const r = new URL(refererUrl);
+    if (t.origin === r.origin) return 'same-origin';
+    const tail = (h) => h.toLowerCase().split('.').slice(-2).join('.');
+    return tail(t.hostname) === tail(r.hostname) ? 'same-site' : 'cross-site';
+  } catch {
+    return 'none';
+  }
+}
+
 async function runAria2cTrack({ bin, url, dir, outName, referer, userAgent, cookie, logPath, env, onPercent }) {
+  const secFetchSite = getSecFetchSite(url, referer);
   const args = [
     '-x', '8',
     '-s', '8',
@@ -332,6 +409,11 @@ async function runAria2cTrack({ bin, url, dir, outName, referer, userAgent, cook
     '-o', outName,
     ...(referer ? [`--referer=${referer}`] : []),
     ...(userAgent ? [`--user-agent=${userAgent}`] : []),
+    '--header=Accept: */*',
+    '--header=Accept-Encoding: identity',
+    '--header=Sec-Fetch-Dest: video',
+    '--header=Sec-Fetch-Mode: no-cors',
+    `--header=Sec-Fetch-Site: ${secFetchSite}`,
     ...(cookie ? [`--header=Cookie: ${cookie}`] : []),
     url,
   ];
@@ -400,8 +482,24 @@ async function runAria2cTrack({ bin, url, dir, outName, referer, userAgent, cook
   };
 }
 
+async function readFileHead(path, maxBytes = 512) {
+  let file;
+  try {
+    file = await Deno.open(path, { read: true });
+    const buf = new Uint8Array(maxBytes);
+    const n = await file.read(buf);
+    return n && n > 0 ? buf.subarray(0, n) : new Uint8Array(0);
+  } catch {
+    return new Uint8Array(0);
+  } finally {
+    try { file?.close(); } catch { /* ignore */ }
+  }
+}
+
 async function handleAria2c(msg, env) {
-  const { url, referer, userAgent, cookie, filename } = msg;
+  const { url, referer, userAgent, cookie, filename, expectedSize: rawExpectedSize, kind: rawKind } = msg;
+  const expectedSize = rawExpectedSize != null && Number(rawExpectedSize) > 0 ? Number(rawExpectedSize) : null;
+  const kind = typeof rawKind === 'string' && rawKind.trim() ? rawKind.trim().toLowerCase() : (filename?.toLowerCase().endsWith('.webm') ? 'webm' : 'mp4');
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
     writeMessage({ status: 'error', message: 'Invalid stream URL', tier: 'aria2c' });
     return;
@@ -451,10 +549,50 @@ async function handleAria2c(msg, env) {
     }
 
     if (res.ok) {
+      let actualSize = 0;
+      try { actualSize = (await Deno.stat(res.outPath)).size; } catch { /* ignore */ }
+      const headBytes = await readFileHead(res.outPath, 512);
+      const check = validateDownloadedMedia({ actualSize, expectedSize, headBytes, kind });
+      if (!check.ok) {
+        await removeFileSafe(res.outPath);
+        const detailMsg = check.reason === 'truncated-download'
+          ? `Downloaded file too small (${actualSize} bytes vs expected ${expectedSize ?? 'unknown'})`
+          : `Downloaded file is not valid ${kind.toUpperCase()} media (sniff=${check.sniff || 'empty'})`;
+        await appendSessionLog({
+          source: 'aria2c',
+          event: 'error',
+          tier: 'aria2c',
+          httpStatus: res.httpStatus ?? null,
+          reason: check.reason,
+          bytes: actualSize,
+          contentLength: expectedSize,
+          url,
+          filename: safeFilename,
+          message: detailMsg,
+          logFile: logPath,
+        }, { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains });
+        activeLogPath = null;
+        writeMessage({
+          status: 'error',
+          tier: 'aria2c',
+          code: 'INTEGRITY_FAILED',
+          reason: check.reason,
+          fallback: true,
+          expectedSize,
+          actualSize,
+          sniff: check.sniff,
+          httpStatus: res.httpStatus ?? null,
+          message: detailMsg,
+          logPath,
+          logTail: redactText(tailText(`${detailMsg}\nsniff=${check.sniff}`, 6000), { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains }),
+        });
+        return;
+      }
       await moveFile(res.outPath, finalPath);
       await removeFileSafe(logPath);
       activeLogPath = null;
-      writeMessage({ status: 'completed', filename: safeFilename, alreadyExists: false, tier: 'aria2c' });
+      await appendSessionLog({ source: 'aria2c', event: 'completed', tier: 'aria2c', bytes: actualSize, contentLength: expectedSize, url, filename: safeFilename }, { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains });
+      writeMessage({ status: 'completed', filename: safeFilename, alreadyExists: false, tier: 'aria2c', bytes: actualSize, logPath: sessionLogPath });
     } else {
       let fullLog = '';
       try { fullLog = await Deno.readTextFile(logPath); } catch { /* ignore */ }
@@ -464,15 +602,18 @@ async function handleAria2c(msg, env) {
         log: fullLog,
         exitCode: res.code,
       });
-      const logTail = tailText(fullLog || res.stderrText || res.stdoutText, 6000);
+      const rOpts = { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains };
+      const safeDetail = redactText(detail || `aria2c exited with code ${res.code}`, rOpts);
+      const logTail = redactText(tailText(fullLog || res.stderrText || res.stdoutText, 6000), rOpts);
       activeLogPath = null;
+      await appendSessionLog({ source: 'aria2c', event: 'error', tier: 'aria2c', url, httpStatus, reason, message: safeDetail, logFile: logPath }, rOpts);
       writeMessage({
         status: 'error',
         tier: 'aria2c',
         code: res.code,
         reason,
         httpStatus,
-        message: detail || `aria2c exited with code ${res.code}`,
+        message: safeDetail,
         logPath,
         logTail,
       });
@@ -627,15 +768,18 @@ async function handleMeta(msg, env) {
     });
     const httpStatus = res.httpStatus ?? summary.httpStatus;
     const reason = httpStatus === 416 ? 'range' : (httpStatus ? 'http' : summary.reason);
-    const logTail = tailText(fullLog || res.stderrText || res.stdoutText, 6000);
+    const rOpts = { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains };
+    const safeDetail = redactText(summary.detail || `Download failed with code ${res.code}`, rOpts);
+    const logTail = redactText(tailText(fullLog || res.stderrText || res.stdoutText, 6000), rOpts);
     activeLogPath = null;
+    await appendSessionLog({ source: 'meta', event: 'error', tier: 'meta', url, httpStatus, reason, message: safeDetail, logFile: logPath }, rOpts);
     writeMessage({
       status: 'error',
       tier: 'meta',
       code: res.code,
       reason,
       httpStatus,
-      message: summary.detail || `Download failed with code ${res.code}`,
+      message: safeDetail,
       logPath,
       logTail,
     });
@@ -731,25 +875,83 @@ async function handleMeta(msg, env) {
   }
 }
 
+async function spawnDetachedVerbatim(cmd) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+    try {
+      const child = spawn(cmd.bin, cmd.args, {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+        windowsVerbatimArguments: !!cmd.windowsVerbatimArguments,
+      });
+      child.once('error', (err) => finish({ ok: false, error: String(err?.message || err) }));
+      child.once('spawn', () => {
+        try { child.unref(); } catch { /* ignore */ }
+        finish({ ok: true });
+      });
+      setTimeout(() => finish({ ok: true }), 250);
+    } catch (err) {
+      finish({ ok: false, error: String(err?.message || err) });
+    }
+  });
+}
+
 async function handleRevealLog(msg) {
-  const path = msg?.path;
-  if (
-    typeof path !== 'string' ||
-    !/\.log$/i.test(path) ||
-    !isPathInside(path, logsDir) ||
-    !(await isNonEmptyFile(path))
-  ) {
+  const requested = typeof msg?.path === 'string' && msg.path.trim() ? msg.path.trim() : '';
+  if (requested && (!/\.log$/i.test(requested) || !isPathInside(requested, logsDir))) {
     writeMessage({ status: 'error', message: 'Invalid log path' });
     return;
   }
   try {
-    new Deno.Command('explorer.exe', {
-      args: [`/select,${path}`],
-      stdin: 'null',
-      stdout: 'null',
-      stderr: 'null',
-    }).spawn();
-    writeMessage({ status: 'ok' });
+    await Deno.mkdir(logsDir, { recursive: true });
+    let target = '';
+    if (requested && await isNonEmptyFile(requested)) {
+      target = requested;
+    } else if (await isNonEmptyFile(sessionLogPath)) {
+      target = sessionLogPath;
+    }
+    const cmds = buildRevealLogCommands(target, logsDir);
+    let lastErr = 'No reveal command available';
+    for (const cmd of cmds) {
+      const res = await spawnDetachedVerbatim(cmd);
+      if (res.ok) {
+        writeMessage({ status: 'ok', logPath: cmd.logPath });
+        return;
+      }
+      lastErr = res.error || lastErr;
+    }
+    await appendSessionLog({ source: 'host', event: 'reveal-log-error', message: lastErr });
+    writeMessage({ status: 'error', message: lastErr });
+  } catch (err) {
+    const errMsg = String(err?.message || err);
+    await appendSessionLog({ source: 'host', event: 'reveal-log-error', message: errMsg });
+    writeMessage({ status: 'error', message: errMsg });
+  }
+}
+
+async function handleClearLogs() {
+  try {
+    await Deno.mkdir(logsDir, { recursive: true });
+    let deleted = 0;
+    for await (const entry of Deno.readDir(logsDir)) {
+      if (!entry.isFile) continue;
+      if (!/\.(log|txt)(\.\d+)?$/i.test(entry.name)) continue;
+      const fullPath = `${logsDir}\\${entry.name}`;
+      if (!isPathInside(fullPath, logsDir)) continue;
+      try {
+        await Deno.remove(fullPath);
+        deleted++;
+      } catch {
+        // Skip files locked by another active process.
+      }
+    }
+    writeMessage({ status: 'ok', deleted });
   } catch (err) {
     writeMessage({ status: 'error', message: String(err?.message || err) });
   }
@@ -912,9 +1114,18 @@ async function handleYtdlp(msg, env) {
     } else {
       const stdoutText = stdoutLines.join('\n');
       if (status.code === 0) {
-        writeMessage({ status: 'completed', filename: extractFilename(stdoutText), alreadyExists });
+        const fname = extractFilename(stdoutText);
+        await appendSessionLog({ source: 'ytdlp', event: 'completed', tier: 'ytdlp', url, filename: fname, status: alreadyExists ? 'exists' : 'ok' }, { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains });
+        writeMessage({ status: 'completed', filename: fname, alreadyExists, logPath: sessionLogPath });
       } else {
-        writeMessage({ status: 'error', message: lastErrorLine(stderrText, stdoutText) || `yt-dlp exited with code ${status.code}` });
+        const rOpts = { censorMode: msg?.censorMode, censorDomains: msg?.censorDomains };
+        const errMsg = redactText(lastErrorLine(stderrText, stdoutText) || `yt-dlp exited with code ${status.code}`, rOpts);
+        const jobLogPath = await createLogPath('ytdlp');
+        const redactedBody = redactText([stderrText, stdoutText].filter(Boolean).join('\n'), rOpts);
+        await Deno.writeTextFile(jobLogPath, `${formatLogEntry({ source: 'ytdlp', event: 'error', tier: 'ytdlp', url, message: errMsg }, rOpts)}\n${redactedBody}\n`).catch(() => {});
+        const logTail = redactText(tailText(redactedBody || errMsg, 6000), rOpts);
+        await appendSessionLog({ source: 'ytdlp', event: 'error', tier: 'ytdlp', url, message: errMsg, logFile: jobLogPath }, rOpts);
+        writeMessage({ status: 'error', message: errMsg, logPath: jobLogPath, logTail });
       }
     }
   } finally {
@@ -1023,6 +1234,116 @@ async function isWingetAvailable(env) {
   } catch {
     return false;
   }
+}
+
+async function fetchLatestGithubTag(repo, timeoutMs = 5000) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      signal: ac.signal,
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'StreamGrab',
+      },
+    });
+    if (res.status === 403 || res.status === 429) {
+      return { tag: null, error: 'rate-limited' };
+    }
+    if (!res.ok) {
+      return { tag: null, error: `http-${res.status}` };
+    }
+    const json = await res.json();
+    const rawTag = typeof json?.tag_name === 'string' ? json.tag_name.trim() : '';
+    const cleaned = rawTag.replace(/^(?:release[-_ ]?|v)/i, '');
+    return { tag: cleaned || null, error: null };
+  } catch (err) {
+    return { tag: null, error: err?.name === 'AbortError' ? 'timeout' : 'offline' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function queryWingetUpgradeTable(env, timeoutMs = 8000) {
+  try {
+    const child = new Deno.Command('winget', {
+      args: ['upgrade', '--accept-source-agreements', '--disable-interactivity'],
+      env,
+      clearEnv: true,
+      stdin: 'null',
+      stdout: 'piped',
+      stderr: 'piped',
+    }).spawn();
+    const timer = setTimeout(() => { try { child.kill(); } catch { /* ignore */ } }, timeoutMs);
+    const [stdoutBytes, stderrBytes] = await Promise.all([
+      new Response(child.stdout).arrayBuffer(),
+      new Response(child.stderr).arrayBuffer(),
+      child.status,
+    ]);
+    clearTimeout(timer);
+    const dec = new TextDecoder('utf-8');
+    return `${dec.decode(stdoutBytes)}\n${dec.decode(stderrBytes)}`;
+  } catch {
+    return '';
+  }
+}
+
+async function handleDepsCheckUpdates(env) {
+  const winget = await isWingetAvailable(env);
+  const [aria2c, ytdlp, ffmpeg, wingetOut] = await Promise.all([
+    probeDep('aria2c', env, winget),
+    probeDep('yt-dlp', env, winget),
+    probeDep('ffmpeg', env, winget),
+    winget ? queryWingetUpgradeTable(env) : Promise.resolve(''),
+  ]);
+  const probed = { aria2c, 'yt-dlp': ytdlp, ffmpeg };
+  const updates = {};
+
+  await Promise.all(['aria2c', 'yt-dlp', 'ffmpeg'].map(async (dep) => {
+    const info = probed[dep];
+    if (!info?.installed) {
+      updates[dep] = { installedVersion: null, latestVersion: null, updateAvailable: false };
+      return;
+    }
+    const pkgId = info.package_id || DEP_PACKAGES[dep].id;
+    const wg = wingetOut ? parseWingetUpgradeTable(wingetOut, pkgId) : null;
+    if (wg?.latestVersion) {
+      const cmp = compareVersions(info.version, wg.latestVersion);
+      updates[dep] = {
+        installedVersion: info.version,
+        latestVersion: wg.latestVersion,
+        updateAvailable: cmp !== null ? cmp < 0 : wg.latestVersion !== info.version,
+      };
+      return;
+    }
+    const repo = dep === 'ffmpeg' ? DEP_GITHUB_REPOS[pkgId] : DEP_GITHUB_REPOS[dep];
+    if (!repo) {
+      updates[dep] = {
+        installedVersion: info.version,
+        latestVersion: info.version,
+        updateAvailable: false,
+      };
+      return;
+    }
+    const gh = await fetchLatestGithubTag(repo);
+    if (gh.error || !gh.tag) {
+      updates[dep] = {
+        installedVersion: info.version,
+        latestVersion: null,
+        updateAvailable: false,
+        error: gh.error || 'unavailable',
+      };
+      return;
+    }
+    const cmp = compareVersions(info.version, gh.tag);
+    updates[dep] = {
+      installedVersion: info.version,
+      latestVersion: gh.tag,
+      updateAvailable: cmp !== null ? cmp < 0 : false,
+    };
+  }));
+
+  writeMessage({ status: 'deps-updates', updates });
 }
 
 async function handleDepsCheck(env) {
@@ -1340,8 +1661,45 @@ try {
     await handleMeta(msg, env);
   } else if (action === 'reveal-log') {
     await handleRevealLog(msg);
+  } else if (action === 'read-log') {
+    const requested = typeof msg?.path === 'string' && msg.path.trim() ? msg.path.trim() : '';
+    const target = requested && /\.log$/i.test(requested) && isPathInside(requested, logsDir)
+      ? requested
+      : sessionLogPath;
+    const censorMode = msg?.censorMode !== undefined
+      ? (msg.censorMode === 'off' || msg.censorMode === 'basic' || msg.censorMode === 'max' ? msg.censorMode : 'basic')
+      : (msg?.censorDomains !== undefined ? (msg.censorDomains ? 'basic' : 'off') : 'basic');
+    const logTail = await readLogTail(target, { censorMode });
+    writeMessage({ status: 'ok', logPath: target, logTail });
+  } else if (action === 'clear-logs') {
+    await handleClearLogs();
+  } else if (action === 'log-event') {
+    const censorMode = msg?.censorMode !== undefined
+      ? (msg.censorMode === 'off' || msg.censorMode === 'basic' || msg.censorMode === 'max' ? msg.censorMode : 'basic')
+      : (msg?.censorDomains !== undefined ? (msg.censorDomains ? 'basic' : 'off') : 'basic');
+    await appendSessionLog({
+      source: msg?.source || 'ext',
+      event: msg?.event || 'event',
+      tier: msg?.tier,
+      status: msg?.status,
+      httpStatus: msg?.httpStatus,
+      reason: msg?.reason,
+      contentType: msg?.contentType,
+      contentLength: msg?.contentLength,
+      bytes: msg?.bytes,
+      hasCookies: msg?.hasCookies,
+      cookieCount: msg?.cookieCount,
+      hasReferer: msg?.hasReferer,
+      url: msg?.url,
+      finalUrl: msg?.finalUrl,
+      filename: msg?.filename,
+      message: msg?.message,
+    }, { newSession: !!msg?.newSession, censorMode });
+    writeMessage({ status: 'ok', logPath: sessionLogPath });
   } else if (action === 'deps-check') {
     await handleDepsCheck(env);
+  } else if (action === 'deps-check-updates') {
+    await handleDepsCheckUpdates(env);
   } else if (action === 'deps-manage') {
     await handleDepsManage(msg, env);
   } else {

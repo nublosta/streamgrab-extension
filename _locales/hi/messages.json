@@ -20,7 +20,7 @@
     "message": "साफ़ करें"
   },
   "settingsTooltip": {
-    "message": "डाउनलोड सेटिंग्स"
+    "message": "सेटिंग्स"
   },
   "mp4ModeLabel": {
     "message": "MP4 मोड"
@@ -41,7 +41,7 @@
     "message": "aria2c अनुपलब्ध"
   },
   "emptyState": {
-    "message": "अभी तक कोई स्ट्रीम नहीं मिली। वीडियो चलाएँ, फिर यह पॉपअप फिर से खोलें।"
+    "message": "अभी तक कोई वीडियो या स्ट्रीम नहीं मिला। कोई वीडियो चलाएँ और रीफ़्रेश पर क्लिक करें या यह पॉपअप दोबारा खोलें।"
   },
   "defaultVideoTitle": {
     "message": "video"
@@ -256,7 +256,7 @@
     "message": "फ़ाइल सेव करने की जगह चुनने और समानांतर डाउनलोड शुरू करने के लिए नीचे क्लिक करें।"
   },
   "transferChooseSaveBtn": {
-    "message": "स्थान चुनें और शुरू करें"
+    "message": "सेव स्थान चुनें और शुरू करें"
   },
   "transferMissingJob": {
     "message": "ट्रांसफर कार्य नहीं मिला या समाप्त हो गया।"
@@ -316,13 +316,13 @@
     "message": "ffmpeg से वीडियो और ऑडियो जोड़ने में विफल।"
   },
   "btnShowLog": {
-    "message": "लॉग दिखाएँ"
+    "message": "फ़ोल्डर खोलें"
   },
   "btnCopyLog": {
     "message": "लॉग कॉपी करें"
   },
   "btnCopiedLog": {
-    "message": "लॉग कॉपी किया गया ✓"
+    "message": "लॉग कॉपी हो गया ✓"
   },
   "badgeMetaStream": {
     "message": "Meta Video"
@@ -459,5 +459,77 @@
   },
   "errNativeTimeout": {
     "message": "ब्रिज जाँचते समय नेटिव होस्ट का समय समाप्त हो गया।"
+  },
+  "logsHeading": {
+    "message": "लॉग"
+  },
+  "logsCensorDomains": {
+    "message": "लॉग में साइट डोमेन छिपाएँ"
+  },
+  "refreshBtn": {
+    "message": "रिफ़्रेश"
+  },
+  "refreshTooltip": {
+    "message": "सक्रिय टैब को फिर से स्कैन करें"
+  },
+  "statusDotCritical": {
+    "message": "ffmpeg उपलब्ध नहीं है"
+  },
+  "statusDotActiveDownload": {
+    "message": "डाउनलोड या मर्ज जारी है"
+  },
+  "statusDotActiveBridge": {
+    "message": "YT-Sniper ब्रिज से संचार जारी है"
+  },
+  "statusDotDetected": {
+    "message": "पेज पर स्ट्रीम मिले"
+  },
+  "statusDotIdle": {
+    "message": "निष्क्रिय — कोई वीडियो या स्ट्रीम नहीं मिला"
+  },
+  "btnClearLogs": {
+    "message": "लॉग साफ़ करें"
+  },
+  "btnClearLogsConfirm": {
+    "message": "पुष्टि करें"
+  },
+  "btnLogsCleared": {
+    "message": "साफ़ किया गया"
+  },
+  "clearEmpty": {
+    "message": "खाली :("
+  },
+  "clearDone": {
+    "message": "साफ़!"
+  },
+  "refreshDone": {
+    "message": "रीफ़्रेश हुआ"
+  },
+  "logsPrivacyLabel": {
+    "message": "गोपनीयता"
+  },
+  "censorModeOff": {
+    "message": "बंद"
+  },
+  "censorModeBasic": {
+    "message": "बुनियादी"
+  },
+  "censorModeMax": {
+    "message": "अधिकतम"
+  },
+  "depsCheckUpdates": {
+    "message": "अपडेट जाँचें"
+  },
+  "depsCheckingUpdates": {
+    "message": "जाँच हो रही है…"
+  },
+  "depsAllUpToDate": {
+    "message": "अप-टू-डेट ✓"
+  },
+  "depsUpdateCheckFailed": {
+    "message": "अपडेट की जाँच नहीं हो सकी"
+  },
+  "depsUpdateAvailable": {
+    "message": "अपडेट उपलब्ध है"
   }
 }
